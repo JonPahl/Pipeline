@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path="README.md" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/pipeline/Pipeline.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="Tests/pipeline.IntegrationTests/Pipeline.IntegrationTests.csproj" Id="942cc23a-056f-430b-a3c8-16b5cfbc6d01" />
+    <Project Path="Tests/pipeline.Tests/Pipeline.Tests.csproj" />
+  </Folder>
+</Solution>
