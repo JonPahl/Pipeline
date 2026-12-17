@@ -1,6 +1,4 @@
-﻿using Pipeline.Middleware;
-
-namespace Pipeline.Tests;
+﻿namespace Pipeline.Tests;
 
 public sealed class StageTimingMiddlewareTests
 {

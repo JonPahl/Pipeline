@@ -1,4 +1,4 @@
-﻿namespace Pipeline.Middleware;
+﻿namespace greyGhoul.pipeline.middleware;
 
 /// <summary>
 /// Middleware that measures wall-clock duration of a stage and populates <see cref="StageMetric"/>.

@@ -85,7 +85,7 @@ public sealed class StageEntryTests
     public void RecordEqualitySameValuesAreEqual()
     {
         // StageEntry is a record; two instances with identical stage & policy should compare equal
-        // (using the same stage instance for reference equality on the Stage property)
+        // (using the same stage instance for reference equality on the stage property)
         var stage = makeStage("Same");
         var a = new StageEntry<Ctx>(stage, null);
         var b = new StageEntry<Ctx>(stage, null);
@@ -107,19 +107,10 @@ public sealed class StageEntryTests
         Assert.Same(stage, copy.Stage);
     }
 
-
-    private static IPipelineStage<Ctx> MakeStage(string name)
-    {
-        var m = new Mock<IPipelineStage<Ctx>>();
-        m.SetupGet(s => s.Name).Returns(name);
-        m.SetupGet(s => s.RetryPolicy).Returns((AsyncRetryPolicy?)null);
-        return m.Object;
-    }
-
     [Fact]
     public void NameReturnsUnderlyingStageName()
     {
-        var entry = new StageEntry<Ctx>(MakeStage("Parse"), null);
+        var entry = new StageEntry<Ctx>(makeStage("Parse"), null);
 
         Assert.Equal("Parse", entry.Name);
     }
@@ -127,7 +118,7 @@ public sealed class StageEntryTests
     [Fact]
     public void MaxAttempts_DefaultsToThree()
     {
-        var entry = new StageEntry<Ctx>(MakeStage("A"), null);
+        var entry = new StageEntry<Ctx>(makeStage("A"), null);
 
         Assert.Equal(3, entry.MaxAttempts);
     }
@@ -135,7 +126,7 @@ public sealed class StageEntryTests
     [Fact]
     public void MaxAttemptsCanBeSet()
     {
-        var entry = new StageEntry<Ctx>(MakeStage("A"), null)
+        var entry = new StageEntry<Ctx>(makeStage("A"), null)
         {
             MaxAttempts = 7
         };
@@ -146,7 +137,7 @@ public sealed class StageEntryTests
     [Fact]
     public void BackoffDefaultsToExponential()
     {
-        var entry = new StageEntry<Ctx>(MakeStage("A"), null);
+        var entry = new StageEntry<Ctx>(makeStage("A"), null);
 
         // Default is a => TimeSpan.FromSeconds(Math.Pow(2, a))
         var delay0 = entry.Backoff(0);
@@ -161,7 +152,7 @@ public sealed class StageEntryTests
     [Fact]
     public void BackoffCanBeOverridden()
     {
-        var entry = new StageEntry<Ctx>(MakeStage("A"), null)
+        var entry = new StageEntry<Ctx>(makeStage("A"), null)
         {
             Backoff = a => TimeSpan.FromMilliseconds(a * 10)
         };
@@ -173,7 +164,7 @@ public sealed class StageEntryTests
     public void CachedPolicyDefaultsToProvidedPolicy()
     {
         var policy = Policy.Handle<TimeoutException>().WaitAndRetryAsync(2, _ => TimeSpan.Zero);
-        var entry = new StageEntry<Ctx>(MakeStage("A"), policy);
+        var entry = new StageEntry<Ctx>(makeStage("A"), policy);
 
         Assert.Same(policy, entry.CachedPolicy);
     }
@@ -181,7 +172,7 @@ public sealed class StageEntryTests
     [Fact]
     public void CachedPolicyCanBeNull()
     {
-        var entry = new StageEntry<Ctx>(MakeStage("A"), null);
+        var entry = new StageEntry<Ctx>(makeStage("A"), null);
 
         Assert.Null(entry.CachedPolicy);
     }
@@ -189,7 +180,7 @@ public sealed class StageEntryTests
     [Fact]
     public void CachedPolicyCanBeReplaced()
     {
-        var entry = new StageEntry<Ctx>(MakeStage("A"), null);
+        var entry = new StageEntry<Ctx>(makeStage("A"), null);
         var newPolicy = Policy.Handle<Exception>().WaitAndRetryAsync(5, _ => TimeSpan.FromMilliseconds(1));
 
         entry.CachedPolicy = newPolicy;
@@ -200,7 +191,7 @@ public sealed class StageEntryTests
     [Fact]
     public void RecordEqualitySameStageAndPolicyAreEqual()
     {
-        var stage = MakeStage("X");
+        var stage = makeStage("X");
         var policy = Policy.Handle<TimeoutException>().WaitAndRetryAsync(1, _ => TimeSpan.Zero);
 
         var a = new StageEntry<Ctx>(stage, policy);
@@ -213,8 +204,8 @@ public sealed class StageEntryTests
     [Fact]
     public void RecordEqualityDifferentStageAreNotEqual()
     {
-        var a = new StageEntry<Ctx>(MakeStage("A"), null);
-        var b = new StageEntry<Ctx>(MakeStage("B"), null);
+        var a = new StageEntry<Ctx>(makeStage("A"), null);
+        var b = new StageEntry<Ctx>(makeStage("B"), null);
 
         Assert.NotEqual(a, b);
     }
@@ -225,8 +216,8 @@ public sealed class StageEntryTests
         var policy1 = Policy.Handle<TimeoutException>().WaitAndRetryAsync(1, _ => TimeSpan.Zero);
         var policy2 = Policy.Handle<TimeoutException>().WaitAndRetryAsync(3, _ => TimeSpan.Zero);
 
-        var a = new StageEntry<Ctx>(MakeStage("S"), policy1);
-        var b = new StageEntry<Ctx>(MakeStage("S"), policy2);
+        var a = new StageEntry<Ctx>(makeStage("S"), policy1);
+        var b = new StageEntry<Ctx>(makeStage("S"), policy2);
 
         Assert.NotEqual(a, b);
     }
@@ -234,7 +225,7 @@ public sealed class StageEntryTests
     [Fact]
     public void WithCtorPolicyNullCachedPolicyIsNull()
     {
-        var entry = new StageEntry<Ctx>(MakeStage("N"), null);
+        var entry = new StageEntry<Ctx>(makeStage("N"), null);
 
         Assert.Null(entry.CachedPolicy);
     }
@@ -242,7 +233,7 @@ public sealed class StageEntryTests
     [Fact]
     public void StagePropertyReturnsSameReference()
     {
-        var stage = MakeStage("Ref");
+        var stage = makeStage("Ref");
         var entry = new StageEntry<Ctx>(stage, null);
 
         Assert.Same(stage, entry.Stage);
@@ -252,7 +243,7 @@ public sealed class StageEntryTests
     public void PolicyPropertyReturnsSameReference()
     {
         var policy = Policy.Handle<Exception>().WaitAndRetryAsync(1, _ => TimeSpan.Zero);
-        var entry = new StageEntry<Ctx>(MakeStage("P"), policy);
+        var entry = new StageEntry<Ctx>(makeStage("P"), policy);
 
         Assert.Same(policy, entry.Policy);
     }

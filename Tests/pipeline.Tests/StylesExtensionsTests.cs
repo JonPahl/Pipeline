@@ -56,7 +56,6 @@ public sealed class StylesExtensionsTests
         output.Add(third.EnsureValidStyle());
 
         // Assert
-        //Assert.All(output, s => Assert.Equal(Style.Plain, s));
         Assert.Equal(Style.Plain, output[0]);
         Assert.Equal(Style.Parse("cyan"), output[1]);
         Assert.Equal(Style.Plain, output[2]);

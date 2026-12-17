@@ -55,7 +55,7 @@ public sealed class StylesExtensionsIntegrationTests
         Style? nullStyle = null;
         var resolved = nullStyle.EnsureValidStyle();
         // Act
-        Exception? ex = Record.Exception(() => writer.Markup("[bold]test[/]", resolved));
+        var ex = Record.Exception(() => writer.Markup("[bold]test[/]", resolved));
 
         // Assert
         Assert.Null(ex);

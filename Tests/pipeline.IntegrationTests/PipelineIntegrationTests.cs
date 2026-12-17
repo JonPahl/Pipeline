@@ -13,7 +13,7 @@ public sealed class PipelineIntegrationTests : IDisposable
         public string? LastError { get; set; }
     }
 
-    private sealed class TracingStage(string name, FlowCtx ctx) : IPipelineStage<FlowCtx>
+    private sealed class TracingStage(string name) : IPipelineStage<FlowCtx>
     {
         public string Name => name;
         public AsyncRetryPolicy? RetryPolicy => null;
@@ -26,7 +26,7 @@ public sealed class PipelineIntegrationTests : IDisposable
         }
     }
 
-    private sealed class ConditionalStage(FlowCtx ctx, bool gate) : IPipelineStage<FlowCtx>
+    private sealed class ConditionalStage(bool gate) : IPipelineStage<FlowCtx>
     {
         public string Name => "Conditional";
         public AsyncRetryPolicy? RetryPolicy => null;
@@ -38,7 +38,7 @@ public sealed class PipelineIntegrationTests : IDisposable
         }
     }
 
-    private sealed class FailingStage(FlowCtx ctx, Exception ex) : IPipelineStage<FlowCtx>
+    private sealed class FailingStage(Exception ex) : IPipelineStage<FlowCtx>
     {
         public string Name => "Failing";
         public AsyncRetryPolicy? RetryPolicy => null;
@@ -46,7 +46,7 @@ public sealed class PipelineIntegrationTests : IDisposable
         public Task ExecuteAsync(FlowCtx context, CancellationToken cancellationToken) => throw ex;
     }
 
-    private sealed class FlakyStage(FlowCtx ctx, int succeedAfter) : IPipelineStage<FlowCtx>
+    private sealed class FlakyStage(int succeedAfter) : IPipelineStage<FlowCtx>
     {
         private int _attempts;
         public string Name => "Flaky";
@@ -75,9 +75,9 @@ public sealed class PipelineIntegrationTests : IDisposable
         var ctx = new FlowCtx();
 
         runner
-            .AddStage(new TracingStage("Parse", ctx))
-            .AddStage(new TracingStage("Transform", ctx))
-            .AddStage(new TracingStage("Emit", ctx));
+            .AddStage(new TracingStage("Parse"))
+            .AddStage(new TracingStage("Transform"))
+            .AddStage(new TracingStage("Emit"));
 
         var result = await runner.ExecuteAsync(ctx, CancellationToken.None);
 
@@ -93,9 +93,9 @@ public sealed class PipelineIntegrationTests : IDisposable
         var ctx = new FlowCtx();
 
         runner
-            .AddStage(new TracingStage("A", ctx))
-            .AddStage(new ConditionalStage(ctx, gate: false))
-            .AddStage(new TracingStage("C", ctx));
+            .AddStage(new TracingStage("A"))
+            .AddStage(new ConditionalStage(gate: false))
+            .AddStage(new TracingStage("C"));
 
         await runner.ExecuteAsync(ctx, CancellationToken.None);
 
@@ -108,12 +108,20 @@ public sealed class PipelineIntegrationTests : IDisposable
     public async Task ExecuteAsyncFailingStageThrowsPipelineStageException()
     {
         var runner = new PipelineRunner<FlowCtx>(NullLogger<PipelineRunner<FlowCtx>>.Instance);
+
+        var logger = Mock.Of<ILogger>();
+        var writer = Mock.Of<IOutputWriter>();
+
+        runner.UseMiddleware((ctx, next, ct) => new ExceptionHandlingMiddleware<FlowCtx>(logger, writer).Invoke(ctx, next, ct))
+            .UseMiddleware((ctx, next, ct) => new StageTimingMiddleware<FlowCtx>(logger).Invoke(ctx, next, ct))
+            .UseMiddleware((ctx, next, ct) => new ProgressMiddleware<FlowCtx>(writer).Invoke(ctx, next, ct));
+
         var ctx = new FlowCtx();
         var inner = new InvalidOperationException("disk full");
 
-        runner.AddStage(new TracingStage("Good", ctx));
-        runner.AddStage(new FailingStage(ctx, inner));
-        runner.AddStage(new TracingStage("Never", ctx));
+        runner.AddStage(new TracingStage("Good"));
+        runner.AddStage(new FailingStage(inner));
+        runner.AddStage(new TracingStage("Never"));
 
         var ex = await Assert.ThrowsAsync<PipelineStageException>(
             () => runner.ExecuteAsync(ctx, CancellationToken.None));
@@ -161,10 +169,10 @@ public sealed class PipelineIntegrationTests : IDisposable
         var runner = new PipelineRunner<FlowCtx>(NullLogger<PipelineRunner<FlowCtx>>.Instance);
         var ctx = new FlowCtx();
 
-        var flaky = new FlakyStage(ctx, succeedAfter: 2);
+        var flaky = new FlakyStage(succeedAfter: 2);
         var policy = Policy
             .Handle<TimeoutException>()
-            .WaitAndRetryAsync(3, attempt => TimeSpan.FromMilliseconds(1));
+            .WaitAndRetryAsync(3, _ => TimeSpan.FromMilliseconds(1));
 
         runner.AddStage(flaky, policy);
 
@@ -180,7 +188,7 @@ public sealed class PipelineIntegrationTests : IDisposable
         var runner = new PipelineRunner<FlowCtx>(NullLogger<PipelineRunner<FlowCtx>>.Instance);
         var ctx = new FlowCtx();
 
-        var alwaysFails = new FailingStage(ctx, new TimeoutException("always"));
+        var alwaysFails = new FailingStage(new TimeoutException("always"));
         var policy = Policy
             .Handle<TimeoutException>()
             .WaitAndRetryAsync(2, _ => TimeSpan.FromMilliseconds(1));
@@ -196,16 +204,14 @@ public sealed class PipelineIntegrationTests : IDisposable
     {
         var runner = new PipelineRunner<FlowCtx>(NullLogger<PipelineRunner<FlowCtx>>.Instance);
         var ctx = new FlowCtx();
-        var flaky = new FlakyStage(ctx, succeedAfter: 1);
+        var flaky = new FlakyStage(succeedAfter: 1);
 
         runner.AddStage(flaky);
-        runner.SetRetryPolicy("Flaky", maxAttempts: 3, backOff: a => TimeSpan.FromMilliseconds(1));
+        runner.SetRetryPolicy("Flaky", maxAttempts: 3, backOff: _ => TimeSpan.FromMilliseconds(1));
 
         var result = await runner.ExecuteAsync(ctx, CancellationToken.None);
         Assert.Contains("exec:Flaky-recovered", ctx.ExecutionTrace);
     }
-
-    // ── Reorder Integration ─────────────────────────────────────────────
 
     [Fact]
     public async Task ReorderMovesStageExecutionReflectsNewOrder()
@@ -214,9 +220,9 @@ public sealed class PipelineIntegrationTests : IDisposable
         var ctx = new FlowCtx();
 
         runner
-            .AddStage(new TracingStage("First", ctx))
-            .AddStage(new TracingStage("Second", ctx))
-            .AddStage(new TracingStage("Third", ctx));
+            .AddStage(new TracingStage("First"))
+            .AddStage(new TracingStage("Second"))
+            .AddStage(new TracingStage("Third"));
 
         runner.Reorder("Third", 0);
 
@@ -229,7 +235,7 @@ public sealed class PipelineIntegrationTests : IDisposable
     public void ReorderInvalidNameThrowsKeyNotFound()
     {
         var runner = new PipelineRunner<FlowCtx>(NullLogger<PipelineRunner<FlowCtx>>.Instance);
-        runner.AddStage(new TracingStage("A", new FlowCtx()));
+        runner.AddStage(new TracingStage("A"));
 
         Assert.Throws<KeyNotFoundException>(() => runner.Reorder("Ghost", 0));
     }
@@ -243,8 +249,8 @@ public sealed class PipelineIntegrationTests : IDisposable
         var ctx = new FlowCtx();
 
         runner
-            .AddStage(new TracingStage("Keep", ctx))
-            .AddStage(new TracingStage("Drop", ctx));
+            .AddStage(new TracingStage("Keep"))
+            .AddStage(new TracingStage("Drop"));
 
         runner.RemoveStage("Drop");
 
@@ -259,12 +265,11 @@ public sealed class PipelineIntegrationTests : IDisposable
     public void FluentChainAddRemoveReorderConfiguresCorrectly()
     {
         var runner = new PipelineRunner<FlowCtx>(NullLogger<PipelineRunner<FlowCtx>>.Instance);
-        var ctx = new FlowCtx();
 
         var result = runner
-            .AddStage(new TracingStage("A", ctx))
-            .AddStage(new TracingStage("B", ctx))
-            .AddStage(new TracingStage("C", ctx))
+            .AddStage(new TracingStage("A"))
+            .AddStage(new TracingStage("B"))
+            .AddStage(new TracingStage("C"))
             .RemoveStage("B")
             .Reorder("C", 0)
             .SetRetryPolicy("A", 3, a => TimeSpan.FromMilliseconds(10));

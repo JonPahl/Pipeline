@@ -1,14 +1,13 @@
 ﻿namespace pipeline.IntegrationTests;
 
 /// <summary>
-/// Tests for the C# 14 extension-member and static-extension integration
-/// with <see cref="PipelineRunner{TContext}"/>.
+/// Tests for the C# 14 extension-member and static-extension integration with <see cref="PipelineRunner{TContext}"/>.
 /// </summary>
 public sealed class PipelineRunnerExtensionsIntegrationTests
 {
     public sealed record Ctx { public int N { get; set; } }
 
-    private sealed class NStage(Ctx ctx) : IPipelineStage<Ctx>
+    private sealed class NStage() : IPipelineStage<Ctx>
     {
         public string Name => $"N{++_counter}";
         private static int _counter;
@@ -21,7 +20,7 @@ public sealed class PipelineRunnerExtensionsIntegrationTests
         }
     }
 
-    private static IPipelineStage<Ctx> Stub(string name)
+    private static IPipelineStage<Ctx> stub(string name)
     {
         var m = new Mock<IPipelineStage<Ctx>>();
         m.SetupGet(s => s.Name).Returns(name);
@@ -42,9 +41,9 @@ public sealed class PipelineRunnerExtensionsIntegrationTests
     public void GetStageNamesSnapshotAfterAddAndRemoveReflectsState()
     {
         var runner = new PipelineRunner<Ctx>(NullLogger<PipelineRunner<Ctx>>.Instance);
-        runner.AddStage(Stub("X"));
-        runner.AddStage(Stub("Y"));
-        runner.AddStage(Stub("Z"));
+        runner.AddStage(stub("X"));
+        runner.AddStage(stub("Y"));
+        runner.AddStage(stub("Z"));
         runner.RemoveStage("Y");
 
         Assert.Equal(["X", "Z"], runner.GetStageNamesSnapshot());
@@ -54,13 +53,13 @@ public sealed class PipelineRunnerExtensionsIntegrationTests
     public void ClearStagesCoreWipesAllSubsequentAddsWork()
     {
         var runner = new PipelineRunner<Ctx>(NullLogger<PipelineRunner<Ctx>>.Instance);
-        runner.AddStage(Stub("A"));
-        runner.AddStage(Stub("B"));
+        runner.AddStage(stub("A"));
+        runner.AddStage(stub("B"));
         runner.ClearStagesCore();
         Assert.Empty(runner.GetStageNamesSnapshot());
 
         // Pipeline should still be usable after clear
-        runner.AddStage(Stub("C"));
+        runner.AddStage(stub("C"));
         Assert.Equal(["C"], runner.GetStageNamesSnapshot());
     }
 
@@ -69,8 +68,8 @@ public sealed class PipelineRunnerExtensionsIntegrationTests
     {
         var runner = new PipelineRunner<Ctx>(NullLogger<PipelineRunner<Ctx>>.Instance);
         var ctx = new Ctx();
-        var s1 = new NStage(ctx);
-        var s2 = new NStage(ctx);
+        var s1 = new NStage();
+        var s2 = new NStage();
 
         runner.AddStage(s1).AddStage(s2);
         Assert.Equal(2, runner.GetStageNamesSnapshot().Count);
@@ -82,7 +81,7 @@ public sealed class PipelineRunnerExtensionsIntegrationTests
         Assert.Empty(runner.GetStageNamesSnapshot());
 
         // Re-add after clear
-        runner.AddStage(Stub("PostClear"));
+        runner.AddStage(stub("PostClear"));
         Assert.Equal(["PostClear"], runner.GetStageNamesSnapshot());
     }
 
@@ -90,10 +89,10 @@ public sealed class PipelineRunnerExtensionsIntegrationTests
     public void SnapshotIsImmutableCopy()
     {
         var runner = new PipelineRunner<Ctx>(NullLogger<PipelineRunner<Ctx>>.Instance);
-        runner.AddStage(Stub("A"));
+        runner.AddStage(stub("A"));
         var snap = runner.GetStageNamesSnapshot();
 
-        runner.AddStage(Stub("B"));
+        runner.AddStage(stub("B"));
 
         // Original snapshot unchanged
         Assert.Equal(["A"], snap);

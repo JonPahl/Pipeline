@@ -1,4 +1,4 @@
-﻿namespace Pipeline.extensions;
+﻿namespace greyGhoul.pipeline.extensions;
 
 /// <summary>Registers and resolves pipeline runner services in the DI container.</summary>
 public static class ServiceCollectionExtensions

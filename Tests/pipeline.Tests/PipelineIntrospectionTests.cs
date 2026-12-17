@@ -1,8 +1,5 @@
 ﻿namespace Pipeline.Tests;
 
-// ─────────────────────────────────────────────────────────────────────────────
-// IPipelineIntrospection<TContext>.ClearStages – direct interface call
-// ─────────────────────────────────────────────────────────────────────────────
 public sealed class PipelineIntrospectionTests
 {
     public sealed record Ctx;
@@ -20,17 +17,15 @@ public sealed class PipelineIntrospectionTests
     {
         var runner = new PipelineRunner<Ctx>(NullLogger<PipelineRunner<Ctx>>.Instance);
         runner.AddStage(stage("A")).AddStage(stage("B"));
-        IPipelineIntrospection<Ctx> introspection = runner;
-        introspection.ClearStages();
-        Assert.Empty(introspection.StageNames);
+        runner.ClearStages();
+        Assert.Empty(runner.StageNames);
     }
 
     [Fact]
     public void ClearStagesViaInterfaceWhenEmptyDoesNotThrow()
     {
         var runner = new PipelineRunner<Ctx>(NullLogger<PipelineRunner<Ctx>>.Instance);
-        IPipelineIntrospection<Ctx> introspection = runner;
-        var ex = Record.Exception(() => introspection.ClearStages());
+        var ex = Record.Exception(() => runner.ClearStages());
         Assert.Null(ex);
     }
 }

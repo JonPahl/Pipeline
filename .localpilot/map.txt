@@ -1,26 +1,26 @@
 ## WORKSPACE EXECUTIVE SUMMARY (YAML)
-# Generated: 2026-11-09T13:57:42.6189477-06:00
-# Root: C:\Users\jp325\source\Pipeline
+# Generated: 2026-12-17T13:04:34.9989910-06:00
+# Root: C:\Users\jp325\source\GreyGoul\GreyGoul.Pipeline
 Architecture:
   Type: Backend (C#/.NET)
-  Scale: 93 relevant source files
+  Scale: 95 relevant source files
   Components: 0
   Controllers: 0
   Models: 0
   Services: 0
 ---
-- File: src\pipeline\Pipeline.csproj
+- File: src\GreyGoul.Pipeline\greyGhoul.pipeline.csproj
   Preview: "<Project Sdk='Microsoft.NET.Sdk'>  <Target Name='PushToLocalFeed' AfterTargets='Pack'>   <Exec Command='dotnet nuget push $(OutputPath)..\$(PackageId)..."
 - File: Tests\pipeline.IntegrationTests\Pipeline.IntegrationTests.csproj
-  Preview: "<Project Sdk='Microsoft.NET.Sdk'>  <PropertyGroup>   <TargetFramework>net10.0</TargetFramework>   <ImplicitUsings>enable</ImplicitUsings>   <Nullable>..."
+  Preview: "<Project Sdk='Microsoft.NET.Sdk'>  <PropertyGroup>   <TargetFramework>net11.0</TargetFramework>   <ImplicitUsings>enable</ImplicitUsings>   <Nullable>..."
 - File: Tests\pipeline.Tests\Pipeline.Tests.csproj
-  Preview: "<Project Sdk='Microsoft.NET.Sdk'>  <PropertyGroup>   <TargetFramework>net10.0</TargetFramework>   <ImplicitUsings>enable</ImplicitUsings>   <Nullable>..."
+  Preview: "<Project Sdk='Microsoft.NET.Sdk'>  <PropertyGroup>   <TargetFramework>net11.0</TargetFramework>   <ImplicitUsings>enable</ImplicitUsings>   <Nullable>..."
 - File: fingerprints.json
   Preview: "{  'C:\\Users\\jp325\\source\\Pipeline\\pipeline.Tests\\Integrations\\PipelineRunnerAdditionalIntegrationTests.cs': 'a5191201a2313e0a4b6320064675ef840..."
+- File: GreyGhoul.Pipeline.slnx
+  Preview: "<Solution>  <Folder Name='/Solution Items/'>   <File Path='.editorconfig' />   <File Path='README.md' />  </Folder>  <Folder Name='/src/'>   <Project ..."
 - File: LICENSE.txt
   Preview: "MIT License Copyright (c) [year] [fullname] Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associat..."
-- File: Pipeline.slnx
-  Preview: "<Solution>  <Folder Name='/Solution Items/'>   <File Path='.editorconfig' />   <File Path='README.md' />  </Folder>  <Folder Name='/src/'>   <Project ..."
 - File: README.md
   Preview: "<div align='center' style='border-bottom: 4px double yellow; padding: 15px; border-radius: 4px;'>  <h1 style='font-size: 2.5em;font-weight:bold;'>Pipe..."
 - File: Response\Diagram\Diagram_20261107_145604.md
@@ -61,174 +61,187 @@ Architecture:
   Preview: "### <span style='color:darkblue;'>Testing</span> How do I prepare this project to be deployed as a nuget package? > **Date Generated**: 11/9/2026 12:0..."
 - File: Response\Testing\UnitTestCreate_20261109_194116.md
   Preview: "### <span style='color:darkblue;'>Testing</span> Please generate unit tests using (xunit and moq) for all public methods that are currently missing un..."
-- File: src\pipeline\GlobalUsings.cs
-  Preview: "global using System; global using System.Diagnostics; global using System.Globalization; global using Microsoft.Extensions.DependencyInjection; global..."
-- File: src\pipeline\IPipeline.cs
-  Symbols: [of]
-  Preview: "namespace Pipeline; /// <summary>Orchestrates sequential execution of pipeline stages with configurable retry policies and middleware.</summary> /// <..."
-- File: src\pipeline\IPipelineIntrospection.cs
-  Preview: "namespace Pipeline; /// <summary> /// Read-only snapshot accessor. Implemented by <see cref='PipelineRunner{TContext}'/> /// but invisible to consumer..."
-- File: src\pipeline\IPipelineStage.cs
+- File: Response\Testing\UnitTestModify_20261109_205919.md
+  Preview: "### <span style='color:darkblue;'>Testing</span> Please modify existing unit tests using xunit and moq for all public methods that are invalid. > **Da..."
+- File: Response\XML\XML_Code_20261109_212415.md
+  Preview: "### <span style='color:darkblue;'>XML</span> Can you provide a list of all elements missing one or more XML documentation comments (i.e., Summary, Par..."
+- File: src\GreyGoul.Pipeline\GlobalUsings.cs
+  Preview: "global using System; global using System.Diagnostics; global using System.Globalization; global using Ardalis.GuardClauses; global using greyGhoul.pip..."
+- File: src\GreyGoul.Pipeline\IPipeline.cs
+  Symbols: [IPipeline, of]
+  Preview: "namespace greyGhoul.pipeline; /// <summary>Orchestrates sequential execution of pipeline stages with configurable retry policies and middleware.</summ..."
+- File: src\GreyGoul.Pipeline\IPipelineIntrospection.cs
+  Preview: "namespace greyGhoul.pipeline; /// <summary> /// Read-only snapshot accessor. Implemented by <see cref='PipelineRunner{TContext}'/> /// but invisible t..."
+- File: src\GreyGoul.Pipeline\IPipelineStage.cs
   Symbols: [carried]
-  Preview: "namespace Pipeline; /// <summary>Defines a single executable stage within the embedding pipeline.</summary> /// <typeparam name='TContext'>The context..."
-- File: src\pipeline\PipelineRunner.cs
-  Preview: "namespace Pipeline; /// <summary>Orchestrates sequential execution of pipeline stages with retry and progress tracking.</summary> /// <param name='log..."
+  Preview: "namespace greyGhoul.pipeline; /// <summary>Defines a single executable stage within the embedding pipeline.</summary> /// <typeparam name='TContext'>T..."
+- File: src\GreyGoul.Pipeline\PipelineRunner.cs
+  Symbols: [RemoveStage, UseMiddleware, SetRetryPolicy, ClearStages, for, for, AddStage, Reorder, executeStageWithMiddlewareAsync, ExecuteAsync, context, PipelineRunner, lock, lock, lock]
+  Preview: "namespace greyGhoul.pipeline; /// <summary>Orchestrates sequential execution of pipeline stages with retry and progress tracking.</summary> /// <param..."
 - File: Tests\pipeline.IntegrationTests\CancellationPropagationIntegrationTests.cs
-  Symbols: [Cancellat]
-  Preview: "namespace pipeline.IntegrationTests; /// <summary> /// Verifies that CancellationToken propagates correctly through every layer: /// runner → middlewa..."
+  Symbols: [CancellationPropagationIntegrationTests, Middleware_Cancellation_WritesCancelledMessage, ExecuteAsync, ExecuteAsync, StageChecksTokenInExecuteAsyncThrows, SlowStage, CancelDuringStageOnlyPriorStagesComplete, ImmediateStage, CancelledBeforeStartNoStagesExecute]
+  Preview: "namespace pipeline.IntegrationTests; /// <summary> /// Verifies that CancellationToken propagates correctly through every layer: runner → middleware →..."
 - File: Tests\pipeline.IntegrationTests\ConsoleOutputWriterIntegrationTests.cs
-  Symbols: [MarkupNullStyleUsesPlain, MarkupValidStyleRendersWithoutError, WriteLineWithTextNullStyle, MarkupLineNullStyleUsesPlain, WriteIRenderablePanel, WriteLineEmptyRendersBlankLine, ConsoleOutputWrite, WritePlainTextNoStyle, WriteIRenderableTable, StyleChainNullAndValidAreConsistent, ConsoleOutputWriterIntegrationTests, ConsoleOutputWriterIntegrationTests, WriteExceptionFormatsWithoutThrowing, WriteRuleRendersSeparator, MultipleWritersSameInstanceAllSucceed]
+  Symbols: [ConsoleOutputWrite]
   Preview: "namespace pipeline.IntegrationTests; /// <summary> /// Integration tests for <see cref='ConsoleOutputWriter'/> verifying /// correct delegation to Spe..."
 - File: Tests\pipeline.IntegrationTests\EndToEndSmokeTests.cs
-  Symbols: [EndToEndSmokeTests]
+  Symbols: [SmokeExtensionMembersWorkAcrossAssemblies, FullSmokeRegisterConfigureExecuteVerify, SmokeFailurePropagatesAndLeavesPartialState, AlwaysFails, ExecuteAsync, StepStage, EndToEndSmokeTests]
   Preview: "namespace pipeline.IntegrationTests; /// <summary> /// High-level smoke tests that exercise the complete public surface /// of the pipeline framework ..."
 - File: Tests\pipeline.IntegrationTests\GlobalUsings.cs
-  Preview: "global using Moq; global using Pipeline; global using Polly.Retry; global using Pipeline.Staging; global using Pipeline.consoleWriter; global using Pi..."
+  Preview: "global using System.Collections; global using System.ComponentModel.DataAnnotations; global using System.Reflection; global using greyGhoul.pipeline; ..."
 - File: Tests\pipeline.IntegrationTests\IPipelineIntrospectionIntegrationTests.cs
-  Symbols: [contract, IPipelineIntrospectionIntegrationTests]
-  Preview: "namespace pipeline.IntegrationTests; /// <summary> /// Tests exercising <see cref='IPipelineIntrospection{TContext}'/> directly /// through its interf..."
+  Symbols: [IPipelineIntrospectionIntegrationTests, IPipelineIntrospectionIntegrationTests, IPipelineIntrospectionIntegrationTests, StageNamesReturnsCurrentOrder, StageNamesIsPointInTimeSnapshot, ClearStagesOnEmptyPipelineDoesNotThrow, ex, ClearStagesViaInterfaceEmptiesCollection, Stub, contract, contract, contract, RunnerImplementsIPipelineIntrospection]
+  Preview: "namespace pipeline.IntegrationTests; /// <summary> /// Tests exercising <see cref='IPipelineIntrospection{TContext}'/> directly through its interface ..."
 - File: Tests\pipeline.IntegrationTests\LinkedListExtensionsIntegrationTests.cs
-  Symbols: [LinkedListExtensionsIntegrationTests]
+  Symbols: [ReplaceAtInvalidIndicesThrow, MoveToSingleElementRemainsIntact, ChainedMoveToMultipleReordersConsistentState, ReplaceAtBoundaryIndicesBothWork, MoveToWithinPipelineSimulationReordersCorrectly, LinkedListExtensionsIntegrationTests, MoveToIdempotentSamePositionNoChange, ReplaceAtSimulatesRetryPolicySwap, MoveToOutOfBoundsClampsToLast]
   Preview: "namespace pipeline.IntegrationTests; /// <summary> /// Integration tests for <see cref='LinkedListExtensions'/> used within /// pipeline stage reorder..."
 - File: Tests\pipeline.IntegrationTests\PipelineFullIntegrationTests.cs
-  Symbols: [UseMiddleware_NullMiddleware_ThrowsArgumentNull, ExecuteAsync_StageNullShouldRun_UsesDefaultTrue, ExecuteAsync_NullContext_ThrowsArgumentNull, SetRetryPolicy_OverwritesPreviousPolicy, UseMiddleware_SeesCorrectIndexAndTotal, FullPipeline_ReorderThenExecute_NewOrder, RemoveStage_NonExistent_ThrowsKeyNotFound, Extensions_ClearStagesCore_RemovesAll, ExecuteAsync_CancellationDuringStage_OnlyPriorComplete, StageTimingMiddleware_Success_PopulatesMetric, StageTimingMiddleware_NullContext_Throws, StageExecutionContext_RecordEquality, Reorder_SamePosition_IsNoOp, Extensions_GetStageNamesSnapshot_ReturnsCorrectList, StageMetric_Defaults]
+  Symbols: [ReorderNegativeIndexClampsToFirst, UseMiddleware_SingleMiddleware_WrapsStage, AddStage_SingleStage_RegistersSuccessfully, Introspection_ClearStages_RemovesAll, AddStage_MultipleStages_RegistersInOrder, SetRetryPolicy_OverwritesPreviousPolicy, FullPipeline_ReorderThenExecute_NewOrder, SetRetryPolicy_NonExistentStage_ThrowsKeyNotFound, AddStageWithPollyPolicyPolicyIsAttached, StageNames_ReflectsCurrentOrder, UseMiddleware_NullMiddleware_ThrowsArgumentNull, SetRetryPolicyTransientFailureSucceedsAfterRetries, ExecuteAsyncSkippedStageDoesNotExecute, ExecuteAsyncStageThrowsExceptionPropagates, ReorderIndexBeyondEndClampsToLast]
   Preview: "namespace pipeline.IntegrationTests; /// <summary> /// Comprehensive integration tests exercising the full public API surface of /// PipelineRunner&lt..."
 - File: Tests\pipeline.IntegrationTests\PipelineIntegrationTests.cs
-  Symbols: [ExecuteAsyncRetryPolicyExhaustedRetriesThrows, SetRetryPolicyUpdatesExistingStageAffectsSubsequentRuns, ReorderInvalidNameThrowsKeyNotFound, PipelineIntegrationTests, TracingStage, FlakyStage, ExecuteAsyncConditionalStageFalseSkipsButContinues, FluentChainAddRemoveReorderConfiguresCorrectly, ReorderMovesStageExecutionReflectsNewOrder, ExecuteAsyncAlreadyCancelledTokenThrowsBeforeAnyStage, RemoveStageRemovedStageDoesNotExecute, ExecuteAsyncRetryPolicyTransientFailureSucceedsAfterRetry, Dispose, ExecuteAsync, ExecuteAsync]
+  Symbols: [ExecuteAsyncFailingStageThrowsPipelineStageException, ExecuteAsyncRetryPolicyExhaustedRetriesThrows, ExecuteAsync, ExecuteAsync, ExecuteAsync, ReorderInvalidNameThrowsKeyNotFound, FluentChainAddRemoveReorderConfiguresCorrectly, RemoveStageRemovedStageDoesNotExecute, ExecuteAsyncRetryPolicyTransientFailureSucceedsAfterRetry, SetRetryPolicyUpdatesExistingStageAffectsSubsequentRuns, ConditionalStage, FailingStage, ReorderMovesStageExecutionReflectsNewOrder, Dispose, TracingStage]
   Preview: "namespace pipeline.IntegrationTests; /// <summary> /// End-to-end integration tests exercising the full pipeline stack: /// stages → middleware chain ..."
 - File: Tests\pipeline.IntegrationTests\PipelineRunnerAdditionalIntegrationTests.cs
+  Symbols: [ReorderNegativeIndexClampsToFirst, RemoveThenReAddSameNameSucceeds, ExecuteAsyncContextMutationVisibleToSubsequentStages, PipelineRunnerAdditionalIntegrationTests, SetRetryPolicyOverwritesPreviousPolicy, ReorderIndexBeyondEndClampsToLastPosition, AlwaysSkipStage, AlwaysSkipStage, ExecuteAsync, ExecuteAsync, ExecuteAsyncAllStagesSkippedReturnsContextUnchanged, SetRetryPolicyZeroAttemptsMeansNoRetry, ExecuteAsyncNullContextThrowsArgumentNull, MiddlewareAddedAfterFirstExecutionAppliesToSecond, AddStageNullStageThrowsArgumentNullException]
   Preview: "namespace pipeline.IntegrationTests; /// <summary> /// Additional integration tests for <see cref='PipelineRunner{TContext}'/> covering /// edge cases..."
 - File: Tests\pipeline.IntegrationTests\PipelineRunnerExtensionsIntegrationTests.cs
-  Symbols: [PipelineRunnerExtensionsIntegratio]
-  Preview: "namespace pipeline.IntegrationTests; /// <summary> /// Tests for the C# 14 extension-member and static-extension integration /// with <see cref='Pipel..."
+  Symbols: [SnapshotIsImmutableCopy, GetStageNamesSnapshotEmptyReturnsEmptyReadOnly, ExecuteAsync, Stub, PipelineRunnerExtensionsIntegrationTests, NStage, FullLifecycleAddExecuteInspectClearReAdd, ClearStagesCoreWipesAllSubsequentAddsWork, GetStageNamesSnapshotAfterAddAndRemoveReflectsState]
+  Preview: "namespace pipeline.IntegrationTests; /// <summary> /// Tests for the C# 14 extension-member and static-extension integration with <see cref='PipelineR..."
 - File: Tests\pipeline.IntegrationTests\PipelineRunnerMiddlewareInteractionTests.cs
+  Symbols: [ExecuteAsync, ExecuteAsync, PipelineRunnerMiddlewareInteractionTests, MiddlewareReceivesCancellationAndPropagates, SkipStage, EchoStage, MiddlewareExceptionPropagatesThroughOuterLinks, MiddlewareSeesCorrectStageIndexAndTotal, SingleMiddlewareWrapsStage, SkippedStageDoesNotTriggerMiddleware, NamedStage, ThreeMiddlewaresExecuteInLIFOOrder]
   Preview: "namespace pipeline.IntegrationTests; /// <summary> /// Integration tests verifying middleware interaction patterns: /// ordering, exception propagatio..."
 - File: Tests\pipeline.IntegrationTests\PipelineRunnerRetryIntegrationTests.cs
+  Symbols: [ThrowOtherStage, ExecuteAsync, ExecuteAsync, ExecuteAsync, RetrySucceedsOnLastAllowedAttempt, TracingStage, PerStageRetryIsolationOtherStagesUnaffected, NonMatchingExceptionNotRetried, FlakyStage, RetryExhaustedThrowsOriginalException, RetrySucceedsOnSecondAttempt, PipelineRunnerRetryIntegrationTests, SetRetryPolicyAfterAddOverridesNullPolicy, AlwaysFailStage]
   Preview: "namespace pipeline.IntegrationTests; /// <summary> /// Focused integration tests for retry-policy behavior in /// <see cref='PipelineRunner{TContext}'..."
 - File: Tests\pipeline.IntegrationTests\PipelineStageExceptionIntegrationTests.cs
+  Symbols: [PipelineStageExceptionIntegrationTests, PipelineStageException, PipelineStageException, PipelineStageException, PipelineStageException, StageNameConstructorOverridesDefault, PipelineWrapsStageExceptionWithStageName, ThrowingStage, DefaultConstructorProducesDescriptiveMessage, InnerExceptionChainPreservedThroughMultipleLevels, ExceptionHierarchyIsCorrect]
   Preview: "namespace pipeline.IntegrationTests; /// <summary> /// Integration-level tests for <see cref='PipelineStageException'/> verifying /// serialization, e..."
 - File: Tests\pipeline.IntegrationTests\ProgressMiddlewareIntegrationTests.cs
-  Symbols: [ProgressMiddle, InvokeWritesTrailingBlankLine, InvokeCancellationDuringNextWritesCancelled, InvokeNullNextThrows, InvokeFailureStillWritesLabelFirst, InvokeFailureWritesErrorTypeName, ProgressMiddlewareIntegrationTests, InvokeSecondStageShowsCorrectIndex, makeExecCtx, InvokeCancelledByTokenWritesCancelledMessage]
+  Symbols: [InvokeFailureStillWritesLabelFirst, InvokeWritesTrailingBlankLine, makeExecCtx, InvokeNullNextThrows, ProgressMiddle, InvokeCancellationDuringNextWritesCancelled, InvokeFailureWritesErrorTypeName, InvokeCancelledByTokenWritesCancelledMessage, InvokeSecondStageShowsCorrectIndex, ProgressMiddlewareIntegrationTests]
   Preview: "namespace pipeline.IntegrationTests; /// <summary> /// Integration tests for <see cref='ProgressMiddleware{TContext}'/> verifying /// console output, ..."
 - File: Tests\pipeline.IntegrationTests\ServiceCompositionIntegrationTests.cs
-  Symbols: [GetPipelineNonRunnerImplementationThrows, AddPipelineReturnsSameCollectionForFluentUse, GetPipelineResolvesIOutputWriterFromContainer, AddPipelineWithRetryRecoversFromTransient, ScoreStage, MultipleResolutionsReturnSameSingletonRunner, AddPipelineThenExecuteScoreAccumulates, ExecuteAsync, ServiceCompositionIntegrationTests]
+  Symbols: [GetPipelineNonRunnerImplementationThrows, AddPipelineWithRetryRecoversFromTransient, AddPipelineThenExecuteScoreAccumulates, MultipleResolutionsReturnSameSingletonRunner, GetPipelineResolvesIOutputWriterFromContainer, ServiceCompositionIntegrationTests, ServiceCompositionIntegrationTests, ExecuteAsync, ScoreStage, AddPipelineReturnsSameCollectionForFluentUse]
   Preview: "namespace pipeline.IntegrationTests; /// <summary> /// Verifies the full DI composition: AddPipeline → GetPipeline → AddStage → ExecuteAsync. /// </su..."
 - File: Tests\pipeline.IntegrationTests\StageEntryIntegrationTests.cs
-  Symbols: [EntryInPipelineExecutesCorrectly, EntryDefaultBackOffExponential, EntryNameReflectsStageName, EntryRecordWithUpdatesFieldsPreservesStage, EntryCustomBackOffUsed, stub, HitStage, ExecuteAsync, EntryEqualitySameReferencesAreEqual, StageEntryIntegrationTests]
+  Symbols: [StageEntryIntegrationTests, ExecuteAsync, EntryInPipelineExecutesCorrectly, S, EntryCustomBackOffUsed, EntryRecordWithUpdatesFieldsPreservesStage, stub, HitStage, EntryNameReflectsStageName, EntryDefaultBackOffExponential, EntryEqualitySameReferencesAreEqual]
   Preview: "namespace pipeline.IntegrationTests; /// <summary> /// Integration tests for <see cref='StageEntry{T}'/> record behavior in the /// context of actual ..."
 - File: Tests\pipeline.IntegrationTests\StageEntryUnitIntegrationTests.cs
-  Symbols: [Stag]
+  Symbols: [NameDelegatesToStage, InequalityWhenMaxAttemptsDiffers, EqualityBasedOnAllFields, DefaultMaxAttemptsIsThree, StageEntryUnitIntegrationTests, CustomBackOffOverridesDefault, Stub, CachedPolicyCanBeReplaced, WithExpressionPreservesStageReference, DefaultBackOffIsExponentialBase2, CachedPolicyInitiallyMatchesConstructorPolicy]
   Preview: "namespace pipeline.IntegrationTests; /// <summary> /// Unit-level integration tests for <see cref='StageEntry{T}'/> focusing on /// default backoff co..."
 - File: Tests\pipeline.IntegrationTests\StageExecutionContextIntegrationTests.cs
-  Symbols: [MetricSettableByMiddleware, WithExpressionCreatesModifiedCopy, ConstructorStoresAllParameters, StageExecutionContextIntegrationTests, StageExecutionContextIntegration, RecordValueEqualitySameParamsAreEqual, stubStage, RecordDifferentParamsAreNotEqual, MetricInitiallyNull]
+  Symbols: [StageExecutionContextIntegration]
   Preview: "namespace pipeline.IntegrationTests; /// <summary> /// Tests for <see cref='StageExecutionContext{T}'/> record construction, /// immutability, and int..."
 - File: Tests\pipeline.IntegrationTests\StageMetricValidationTests.cs
-  Symbols: [DefaultValuesAreSane, RetryCountBeyondRangeFailsValidation, RecordInequalityWhenFieldDiffers, ErrorIsNullableAndNullOnSuccess, StageMetricValidationTests, RetryCountHasRangeAttribute, RetryCountWithinRangeIsValid, RecordEqualityByValue]
+  Symbols: [RecordInequalityWhenFieldDiffers, RetryCountHasRangeAttribute, ErrorIsNullableAndNullOnSuccess, RetryCountWithinRangeIsValid, RecordEqualityByValue, StageMetricValidationTests, RetryCountBeyondRangeFailsValidation, DefaultValuesAreSane]
   Preview: "namespace pipeline.IntegrationTests; /// <summary> /// Tests for <see cref='StageMetric'/> record including validation attributes. /// </summary> publ..."
 - File: Tests\pipeline.IntegrationTests\StylesExtensionsIntegrationTests.cs
-  Symbols: [StylesExtensionsIntegrationTe]
+  Symbols: [MultipleCallsReturnConsistentResults, EnsureValidStyleUsedInWriterPipeline, NullStyleReturnsPlain, ValidStyleReturnsSameInstance, StylesExtensionsIntegrationTests, ComplexStylePreserved]
   Preview: "namespace pipeline.IntegrationTests; /// <summary> /// Integration tests for <see cref='StylesExtensions.EnsureValidStyle'/> covering /// null, valid,..."
 - File: Tests\pipeline.Tests\ExceptionHandlingMiddlewareTests.cs
-  Symbols: [InvokeNextThrowsWrapsInPipelineStageException, InvokeExistingMetricPreservesAndUpdates, makeContext, InvokeNoPriorMetricCreatesNew, InvokeCancellationRequestedPropagatesOperationCanceled, InvokeNextThrowsSetsMetricError, ExceptionHandlingMiddlewareTests, ExceptionHandlingMiddlewareTests, InvokeSuccessCallsNext]
-  Preview: "using Pipeline.exceptions; namespace Pipeline.Tests; public sealed class ExceptionHandlingMiddlewareTests {   public sealed record Ctx;   public Mock<..."
+  Symbols: [InvokeNextThrowsSetsMetricError, InvokeSuccessCallsNext, makeContext, InvokeCancellationRequestedPropagatesOperationCanceled, InvokeNoPriorMetricCreatesNew, InvokeNextThrowsWrapsInPipelineStageException, ExceptionHandlingMiddlewareTests, ExceptionHandlingMiddlewareTests, ExceptionHandlingMiddlewareTests, ExceptionHandlingMiddlewareTests]
+  Preview: "namespace Pipeline.Tests; public sealed class ExceptionHandlingMiddlewareTests {   public sealed record Ctx;   public Mock<IOutputWriter> Writer;   pu..."
 - File: Tests\pipeline.Tests\GlobalUsings.cs
-  Preview: "global using Microsoft.Extensions.DependencyInjection; global using Microsoft.Extensions.Logging; global using Microsoft.Extensions.Logging.Abstractio..."
+  Preview: "global using greyGhoul.pipeline.extensions; global using Microsoft.Extensions.DependencyInjection; global using Microsoft.Extensions.Logging; global u..."
 - File: Tests\pipeline.Tests\LinkedListExtensionsTests.cs
-  Symbols: [LinkedListExtensionsTests, MoveToMoveFirstToEndPlacesAtLastPosition]
+  Symbols: [ReplaceAtNegativeIndexThrowsArgumentOutOfRange, MoveToTargetIndexOutOfRangeAppendsToLast, MoveToMoveFirstToEndPlacesAtLastPosition, ReplaceAtNullListThrowsArgumentNullException, ReplaceAtLastIndexReplacesTail, MoveToSingleElementNoChange, MoveToMoveMiddleToFrontPlacesAtIndexZero, MoveToMoveLastToFirstPlacesAtHead, ReplaceAtIndexZeroReplacesHead, MoveToMoveToFrontSameAsCurrentPositionNoOp, LinkedListExtensionsTests, ReplaceAtIndexBeyondCountThrowsArgumentOutOfRange]
   Preview: "namespace Pipeline.Tests; /// <summary>Tests for <see cref='LinkedListExtensions'/> helper methods.</summary> public sealed class LinkedListExtensions..."
 - File: Tests\pipeline.Tests\PipelineIntrospectionTests.cs
-  Symbols: [call, stage, ClearStagesViaInterfaceWhenEmptyDoesNotThrow, ClearStagesViaInterfaceRemovesAll, PipelineIntrospectionTests]
-  Preview: "namespace Pipeline.Tests; // ───────────────────────────────────────────────────────────────────────────── // IPipelineIntrospection<TContext>.ClearSt..."
+  Symbols: [ClearStagesViaInterfaceRemovesAll, stage, PipelineIntrospectionTests, ClearStagesViaInterfaceWhenEmptyDoesNotThrow]
+  Preview: "namespace Pipeline.Tests; public sealed class PipelineIntrospectionTests {   public sealed record Ctx;   private static IPipelineStage<Ctx> stage(stri..."
 - File: Tests\pipeline.Tests\PipelineRunnerAdditionalTests.cs
-  Symbols: [ExecuteAsyncNullContextThrowsArgumentNullException, PipelineRunnerAdditionalTests, CountingStage, AddStageDuplicateNameThrowsArgumentException, StageNamesPropertyReflectsRegistrationOrder, StageNamesAfterRemoveReflectsRemoval, AllMutationMethodsReturnSameRunnerInstance, ReorderNegativeIndexClampsToFirst, stub, ReorderNewIndexBeyondCountClampsToLast, ExecuteAsync, AddStageNullStageThrowsArgumentNullException]
-  Preview: "using Pipeline.Extensions; namespace Pipeline.Tests; /// <summary> /// Additional unit tests for <see cref='PipelineRunner{TContext}'/> covering /// a..."
+  Symbols: [ReorderNegativeIndexClampsToFirst, ReorderNewIndexBeyondCountClampsToLast, PipelineRunnerAdditionalTests, ExecuteAsync, stub, AddStageNullStageThrowsArgumentNullException, AllMutationMethodsReturnSameRunnerInstance, CountingStage, ExecuteAsyncNullContextThrowsArgumentNullException, AddStageDuplicateNameThrowsArgumentException, StageNamesAfterRemoveReflectsRemoval, StageNamesPropertyReflectsRegistrationOrder]
+  Preview: "namespace Pipeline.Tests; /// <summary> /// Additional unit tests for <see cref='PipelineRunner{TContext}'/> covering /// argument-validation and dupl..."
 - File: Tests\pipeline.Tests\PipelineRunnerConstructionTests.cs
-  Preview: "namespace Pipeline.Tests; // ───────────────────────────────────────────────────────────────────────────── // PipelineRunner<TContext> – constructor /..."
+  Symbols: [ConstructorWithNullLoggerInstanceWorks, ConstructorWithNullLoggerInstanceWorks, PipelineRunnerConstructionTests, PipelineRunnerConstructionTests]
+  Preview: "namespace Pipeline.Tests; public sealed class PipelineRunnerConstructionTests {   public sealed record Ctx;   [Fact]   public void ConstructorWithNull..."
 - File: Tests\pipeline.Tests\PipelineRunnerEmptyPipelineTests.cs
   Preview: "namespace Pipeline.Tests; // ───────────────────────────────────────────────────────────────────────────── // PipelineRunner<TContext>.ExecuteAsync – ..."
 - File: Tests\pipeline.Tests\PipelineRunnerExtensionsTests.cs
-  Symbols: [PipelineRunnerExtensionsTests]
+  Symbols: [GetStageNamesSnapshotNoStagesReturnsEmpty, ClearStagesCoreAfterAddingRemovesAll, GetStageNamesSnapshotAfterRemoveReflectsRemoval, PipelineRunnerExtensionsTests, GetStageNamesSnapshotReturnsReadOnlyList, GetStageNamesSnapshotMultipleStagesReturnsInOrder, stage]
   Preview: "namespace Pipeline.Tests; /// <summary>Tests for C# 14 extension methods on <see cref='PipelineRunner{TContext}'/>.</summary> public sealed class Pipe..."
 - File: Tests\pipeline.Tests\PipelineRunnerMiddlewareOrderTests.cs
-  Symbols: [MiddlewareRunsForEachStageWithCorrectIndex, MiddlewareExceptionPropagatesAndShortCircuitsInner, PipelineRunnerMiddlewareOrderTests, ThreeMiddlewaresExecuteInRegistrationOrderOutermostFirst, ConcurrentExecutionsWithMiddlewareAllComplete, MiddlewareAfterSkippedStageDoesNotExecute, ZeroStagesExecuteAsyncReturnsContextImmediately, TrivialStage]
-  Preview: "namespace Pipeline.Tests; using Microsoft.Extensions.Logging.Abstractions; using Moq; using Xunit; /// <summary> /// Verifies that multiple middleware..."
+  Preview: "namespace Pipeline.Tests; /// <summary> /// Verifies that multiple middleware delegates compose in the correct /// onion-order (first-registered is ou..."
 - File: Tests\pipeline.Tests\PipelineRunnerRemoveStageTests.cs
   Preview: "namespace Pipeline.Tests; // ───────────────────────────────────────────────────────────────────────────── // PipelineRunner<TContext>.RemoveStage – a..."
 - File: Tests\pipeline.Tests\PipelineRunnerReorderTests.cs
-  Preview: "namespace Pipeline.Tests; // ───────────────────────────────────────────────────────────────────────────── // PipelineRunner<TContext>.Reorder – addit..."
+  Symbols: [PipelineRunnerReorderTests, PipelineRunnerReorderTests, Stage, Stage]
+  Preview: "namespace Pipeline.Tests; public sealed class PipelineRunnerReorderTests {   public sealed record Ctx;   private static IPipelineStage<Ctx> Stage(stri..."
 - File: Tests\pipeline.Tests\PipelineRunnerSetRetryPolicyTests.cs
   Preview: "namespace Pipeline.Tests; // ───────────────────────────────────────────────────────────────────────────── // PipelineRunner<TContext>.SetRetryPolicy ..."
 - File: Tests\pipeline.Tests\PipelineRunnerStageNamesTests.cs
   Preview: "namespace Pipeline.Tests; // ───────────────────────────────────────────────────────────────────────────── // PipelineRunner<TContext>.StageNames – di..."
 - File: Tests\pipeline.Tests\PipelineRunnerTests.cs
+  Symbols: [RemoveStageAllStagesRemovesEverything, SetRetryPolicyBackOffFunctionIsUsedPerAttempt, ExecuteAsyncStageShouldRunFalseSkipsStage, ExecuteAsync, ExecuteAsync, ExecuteAsync, UseMiddlewareExecutesAroundStage, PipelineRunnerTests, SkipStage, ReorderMoveFirstToEndChangesExecutionOrder, ExecuteAsyncMultipleStagesContextIsShared, AddStageNullStageThrowsArgumentNullException, UseMiddlewareNullDelegateThrowsArgumentNullException, SetRetryPolicyValidStageUpdatesEntry, AddStageWithPolicyPolicyIsStored]
   Preview: "namespace Pipeline.Tests; /// <summary> /// Comprehensive tests for <see cref='PipelineRunner{TContext}'/> covering /// AddStage, RemoveStage, Reorder..."
 - File: Tests\pipeline.Tests\PipelineRunnerUseMiddlewareTests.cs
   Preview: "namespace Pipeline.Tests; // ───────────────────────────────────────────────────────────────────────────── // PipelineRunner<TContext>.UseMiddleware –..."
 - File: Tests\pipeline.Tests\PipelineStageExceptionTests.cs
-  Symbols: [DefaultConstructorSetsDefaultMessage, MessageConstructorSetsCustomMessage, PipelineStageException, PipelineStageException, PipelineStageException, PipelineStageException, PipelineStageException, PipelineStageException, PipelineStageException, PipelineStageExceptionTests, IsSerializableMarkupPresent, StageNameInitSettableViaObjectInitialize, MessageAndInnerConstructorPreservesInnerException, ExceptionHerdsFromSystemException, StageNameConstructorWithInnerPreservesChain]
+  Symbols: [PipelineStageExceptionTests, PipelineStageExceptionTests]
   Preview: "namespace Pipeline.Tests; /// <summary>Tests for <see cref='PipelineStageException'/> constructors and properties.</summary> public sealed class Pipel..."
 - File: Tests\pipeline.Tests\ProgressMiddlewareTests.cs
-  Symbols: [MakeCtx, InvokeAlreadyCancelledTokenThrowsBeforeAnyWork, InvokeCancellationWritesCancelledAndReThrows, MakeContext, InvokeNullContextThrowsArgumentNull, InvokeFailureWritesErrorAndReThrows, InvokeMultipleStagesEachWritesOwnLabel, ProgressMiddlewareTests, InvokeAlreadyCancelledTokenThrowsBeforeNext, InvokeShowsCorrectIndexAndTotalInLabel, InvokeSuccessWritesLabelAndDuration, InvokeNonCancellationExceptionReThrowsOriginalType, InvokeNullNextThrowsArgumentNull]
-  Preview: "using Pipeline.Middleware; namespace Pipeline.Tests; public sealed class ProgressMiddlewareTests {   public sealed record Ctx;   private static StageE..."
+  Symbols: [InvokeFailureWritesErrorAndReThrows, InvokeNullContextThrowsArgumentNull, InvokeCancellationWritesCancelledAndReThrows, MakeContext, InvokeMultipleStagesEachWritesOwnLabel, MakeCtx, MakeCtx, InvokeAlreadyCancelledTokenThrowsBeforeNext, InvokeShowsCorrectIndexAndTotalInLabel, InvokeAlreadyCancelledTokenThrowsBeforeAnyWork, ProgressMiddlewareTests, ProgressMiddlewareTests, InvokeNonCancellationExceptionReThrowsOriginalType, InvokeNullNextThrowsArgumentNull]
+  Preview: "namespace Pipeline.Tests; public sealed class ProgressMiddlewareTests {   public sealed record Ctx;   private static StageExecutionContext<Ctx> MakeCt..."
 - File: Tests\pipeline.Tests\ServiceCollectionExtensionsTests.cs
-  Symbols: [GetPipelineThrowsIfNotPipelineRunner, AddPipelineRegistersIPipeline, GetPipelineResolvesRunnerFromServiceProvider, AddPipelineRegistersIOutputWriter, ServiceCollectionExtensionsTests, GetPipelineRegistersProgressMiddleware]
+  Symbols: [ServiceCollectionEx, ServiceCollectionExtensionsTests]
   Preview: "namespace Pipeline.Tests; /// <summary>Tests for <see cref='ServiceCollectionExtensions'/>.</summary> public sealed class ServiceCollectionExtensionsT..."
 - File: Tests\pipeline.Tests\StageEntryAdditionalTests.cs
-  Symbols: [StageEntryAdditionalTests]
+  Symbols: [NameDelegatesToStageName, DefaultMaxAttemptsIsThree, Stage, CachedPolicyDefaultsToProvidedPolicy, DefaultBackOffIsExponentialBase2, WithExpressionPreservesStageAndPolicy, StageEntryAdditionalTests, CachedPolicyNullWhenNoPolicyProvided]
   Preview: "namespace Pipeline.Tests; /// <summary> /// Additional unit tests for <see cref='StageEntry{T}'/> focusing on /// record semantics and default-value c..."
 - File: Tests\pipeline.Tests\StageEntryEdgeCaseTests.cs
   Preview: "namespace Pipeline.Tests; // ───────────────────────────────────────────────────────────────────────────── // StageEntry<T> – Backoff custom function ..."
 - File: Tests\pipeline.Tests\StageEntryTests.cs
-  Symbols: [StageEntryTests]
+  Symbols: [StageEntryTests, StageEntryTests]
   Preview: "namespace Pipeline.Tests; /// <summary>Tests for <see cref='StageEntry{T}'/> record and its properties.</summary> public sealed class StageEntryTests ..."
 - File: Tests\pipeline.Tests\StageExecutionContextRecordTests.cs
-  Symbols: [StageExecutionContextRecordTests, Stage]
+  Symbols: [StageExecutionContextRecordTests, PipelineContextPropertyReturnsCorrectContext, StagePropertyReturnsCorrectStage, MetricDefaultsToNull, RecordEqualityByValue, Stage, WithExpressionPreservesOtherFields, MetricCanBeSet, RecordInequalityWhenIndexDiffers]
   Preview: "namespace Pipeline.Tests; public sealed class StageExecutionContextRecordTests {   public sealed record Ctx;   private static IPipelineStage<Ctx> Stag..."
 - File: Tests\pipeline.Tests\StageExecutionContextTests.cs
-  Symbols: [RecordInequalityDifferentTotalAreNotEqual, WithMetricDoesNotAffectEquality, MetricCanBeSetAndRetrieved, RecordEqualitySameReferencesAreEqual, MetricDefaultsToNull, CtorPopulatesAllPositionalProperties, RecordEqualityDifferentStageAreNotEqual, MetricIsSettable, stage, StageExecutionContextTests, Metric_DefaultsToNull, RecordEqualityDifferentIndexAreNotEqual, RecordEqualitySameValuesAreEqual, PropertiesAreSetCorrectly, RecordEqualityDifferentIndexNotEqual]
+  Symbols: [StageExecutionContextTests, StageExecutionContextTests, StageExecutionContextTests]
   Preview: "namespace Pipeline.Tests; /// <summary> /// Unit tests for <see cref='StageExecutionContext{TContext}'/>. /// </summary> public sealed class StageExec..."
 - File: Tests\pipeline.Tests\StageMetricTests.cs
-  Symbols: [StageMetricTests, CtorSetsAllProperties]
+  Symbols: [StageMetricTests, StageMetricTests, CtorSetsAllProperties]
   Preview: "namespace Pipeline.Tests; /// <summary> /// Unit tests for the <see cref='StageMetric'/> record. /// </summary> public sealed class StageMetricTests {..."
 - File: Tests\pipeline.Tests\StageTimingMiddlewareTests.cs
-  Symbols: [InvokeSuccessSetsMetric, InvokeMetricRetryCountDefaultsToZero, StageTimingMiddlewareTests, StageTimingMiddlewareTests, makeContext, makeContext, InvokeNullContextThrowsArgumentNull, InvokeCancellationRequestedThrowsImmediately, InvokeMultipleStagesEachGetsOwnMetric, InvokeFailureSetsErrorMetric, InvokeNullNextThrowsArgumentNull]
-  Preview: "using Pipeline.Middleware; namespace Pipeline.Tests; public sealed class StageTimingMiddlewareTests {   public sealed record Ctx;   private static Sta..."
+  Symbols: [makeContext, makeContext, StageTimingMiddlewareTests, StageTimingMiddlewareTests, StageTimingMiddlewareTests]
+  Preview: "namespace Pipeline.Tests; public sealed class StageTimingMiddlewareTests {   public sealed record Ctx;   private static StageExecutionContext<Ctx> mak..."
 - File: Tests\pipeline.Tests\StylesExtensionsTests.cs
   Symbols: [EnsureValidStyleGreenBoldReturnsUnchanged, EnsureValidStyleNullReturnsPlain, StylesExtensionsTests, EnsureValidStyleChainedCallsAllProduceValidStyle, EnsureValidStyleNonNullReturnsSameInstance]
   Preview: "namespace Pipeline.Tests; /// <summary>Tests for the C# 14 extension member <c>EnsureValidStyle</c>.</summary> public sealed class StylesExtensionsTes..."
-- File: src\pipeline\ConsoleWriter\ConsoleOutputWriter.cs
+- File: src\GreyGoul.Pipeline\consoleWriter\ConsoleOutputWriter.cs
   Symbols: [ConsoleOutputWriter]
-  Preview: "namespace Pipeline.consoleWriter; /// <summary> /// output writer to wrap spectre console output. /// </summary> public class ConsoleOutputWriter : IO..."
-- File: src\pipeline\ConsoleWriter\StylesExtensions.cs
-  Preview: "namespace Pipeline.ConsoleWriter; /// <summary>Extends Spectre.Console style handling with null-safe fallback.</summary> /// <remarks>Helper extension..."
-- File: src\pipeline\Exceptions\PipelineStageException.cs
-  Preview: "namespace Pipeline.exceptions; /// <summary> /// Represents a non-recoverable error encountered during a pipeline stage execution. /// </summary> /// ..."
-- File: src\pipeline\Extensions\LinkedListExtensions.cs
+  Preview: "namespace greyGhoul.pipeline.consoleWriter; /// <summary> /// output writer to wrap spectre console output. /// </summary> public class ConsoleOutputW..."
+- File: src\GreyGoul.Pipeline\consoleWriter\StylesExtensions.cs
+  Preview: "namespace greyGhoul.pipeline.consoleWriter {   /// <summary>Extends Spectre.Console style handling with null-safe fallback.</summary>   /// <remarks>H..."
+- File: src\GreyGoul.Pipeline\exceptions\PipelineStageException.cs
+  Symbols: [PipelineStageException, PipelineStageException, this]
+  Preview: "namespace greyGhoul.pipeline.exceptions; /// <summary> /// Represents a non-recoverable error encountered during a pipeline stage execution. /// </sum..."
+- File: src\GreyGoul.Pipeline\extensions\LinkedListExtensions.cs
   Symbols: [LinkedListExtensions]
-  Preview: "namespace Pipeline.Extensions; /// <summary>Provides extension methods for in-place manipulation of <see cref='LinkedList{T}'/>.</summary> public stat..."
-- File: src\pipeline\Extensions\PipelineRunnerExtensions.cs
+  Preview: "namespace greyGhoul.pipeline.extensions; /// <summary>Provides extension methods for in-place manipulation of <see cref='LinkedList{T}'/>.</summary> p..."
+- File: src\GreyGoul.Pipeline\extensions\PipelineRunnerExtensions.cs
   Symbols: [PipelineRunnerExtensions]
-  Preview: "namespace Pipeline.Extensions; /// <summary>Provides extension helpers for inspecting and resetting a pipeline runner instance.</summary> public stati..."
-- File: src\pipeline\Extensions\ServiceCollectionExtensions.cs
-  Symbols: [ServiceCollectionExtensions]
-  Preview: "namespace Pipeline.extensions; /// <summary>Registers and resolves pipeline runner services in the DI container.</summary> public static class Service..."
-- File: src\pipeline\Middleware\ExceptionHandlingMiddleware.cs
-  Symbols: [ExceptionHandlingMiddleware]
-  Preview: "namespace Pipeline.middleware; /// <summary>Catches stage failures, records metrics, and wraps errors in <see cref='PipelineStageException'/>.</summar..."
-- File: src\pipeline\Middleware\IOutputWriter.cs
+  Preview: "namespace greyGhoul.pipeline.extensions; /// <summary>Provides extension helpers for inspecting and resetting a pipeline runner instance.</summary> pu..."
+- File: src\GreyGoul.Pipeline\extensions\ServiceCollectionExtensions.cs
+  Symbols: [ServiceCollectionExtensions, ServiceCollectionExtensions]
+  Preview: "namespace greyGhoul.pipeline.extensions; /// <summary>Registers and resolves pipeline runner services in the DI container.</summary> public static cla..."
+- File: src\GreyGoul.Pipeline\middleware\ExceptionHandlingMiddleware.cs
+  Symbols: [PipelineStageException, ExceptionHandlingMiddleware, when, catch, Invoke]
+  Preview: "namespace greyGhoul.pipeline.middleware; /// <summary>Catches stage failures, records metrics, and wraps errors in <see cref='PipelineStageException'/..."
+- File: src\GreyGoul.Pipeline\middleware\IOutputWriter.cs
   Symbols: [IOutputWriter]
-  Preview: "namespace Pipeline.middleware; /// <summary>Abstraction for writing styled element elements to the console.</summary> /// <example><![CDATA[writer.Wri..."
-- File: src\pipeline\Middleware\IPipelineMiddleware.cs
-  Symbols: [context]
-  Preview: "namespace Pipeline.middleware; /// <summary>Defines a cross-cutting handler that wraps each pipeline stage execution.</summary> /// <typeparam name='T..."
-- File: src\pipeline\Middleware\ProgressMiddleware.cs
-  Symbols: [ProgressMiddleware]
-  Preview: "namespace Pipeline.Middleware; /// <summary>Prints stage progress labels and success/failure timing to the console.</summary> public sealed class Prog..."
-- File: src\pipeline\Middleware\StageTimingMiddleware.cs
-  Preview: "namespace Pipeline.Middleware; /// <summary> /// Middleware that measures wall-clock duration of a stage and populates <see cref='StageMetric'/>. /// ..."
-- File: src\pipeline\Staging\StageEntry.cs
-  Preview: "namespace Pipeline.Staging; /// <summary>Holds a stage reference along with its retry configuration for pipeline execution.</summary> /// <example><![..."
-- File: src\pipeline\Staging\StageExecutionContext.cs
-  Preview: "namespace Pipeline.Staging; /// <summary>Carries per-stage execution state (index, total, metric) through the middleware chain.</summary> public seale..."
-- File: src\pipeline\Staging\StageMetric.cs
-  Preview: "namespace Pipeline.Staging; /// <summary>Immutable record capturing per-stage execution metrics for reporting.</summary> /// <example><![CDATA[var m =..."
+  Preview: "namespace greyGhoul.pipeline.middleware; /// <summary>Abstraction for writing styled element elements to the console.</summary> /// <example><![CDATA[..."
+- File: src\GreyGoul.Pipeline\middleware\IPipelineMiddleware.cs
+  Symbols: [IPipelineMiddleware, context, context]
+  Preview: "namespace greyGhoul.pipeline.middleware; /// <summary>Defines a cross-cutting handler that wraps each pipeline stage execution.</summary> /// <typepar..."
+- File: src\GreyGoul.Pipeline\middleware\ProgressMiddleware.cs
+  Symbols: [ProgressMiddleware, ProgressMiddleware, when, catch, Invoke]
+  Preview: "namespace greyGhoul.pipeline.middleware; /// <summary>Prints stage progress labels and success/failure timing to the console.</summary> public sealed ..."
+- File: src\GreyGoul.Pipeline\middleware\StageTimingMiddleware.cs
+  Symbols: [StageTimingMiddleware, catch, Invoke]
+  Preview: "namespace greyGhoul.pipeline.middleware; /// <summary> /// Middleware that measures wall-clock duration of a stage and populates <see cref='StageMetri..."
+- File: src\GreyGoul.Pipeline\staging\StageEntry.cs
+  Preview: "namespace greyGhoul.pipeline.staging; /// <summary>Holds a stage reference along with its retry configuration for pipeline execution.</summary> /// <e..."
+- File: src\GreyGoul.Pipeline\staging\StageExecutionContext.cs
+  Preview: "namespace greyGhoul.pipeline.staging; /// <summary>Carries per-stage execution state (index, total, metric) through the middleware chain.</summary> pu..."
+- File: src\GreyGoul.Pipeline\staging\StageMetric.cs
+  Preview: "namespace greyGhoul.pipeline.staging; /// <summary>Immutable record capturing per-stage execution metrics for reporting.</summary> /// <example><![CDA..."

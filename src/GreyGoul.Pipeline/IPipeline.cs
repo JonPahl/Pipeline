@@ -1,4 +1,4 @@
-﻿namespace Pipeline;
+﻿namespace greyGhoul.pipeline;
 
 /// <summary>Orchestrates sequential execution of pipeline stages with configurable retry policies and middleware.</summary>
 /// <typeparam name="T">The type of context flowing through each stage in the pipeline. Must be a reference type.</typeparam>

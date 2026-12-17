@@ -1,4 +1,4 @@
-﻿namespace Pipeline.exceptions;
+﻿namespace greyGhoul.pipeline.exceptions;
 
 /// <summary>
 /// Represents a non-recoverable error encountered during a pipeline stage execution.

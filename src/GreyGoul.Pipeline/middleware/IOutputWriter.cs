@@ -1,4 +1,4 @@
-﻿namespace Pipeline.middleware;
+﻿namespace greyGhoul.pipeline.middleware;
 
 /// <summary>Abstraction for writing styled element elements to the console.</summary>
 /// <example><![CDATA[writer.Write(element); writer.WriteRule();]]></example>

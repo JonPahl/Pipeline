@@ -12,7 +12,7 @@ public sealed class PipelineRunnerMiddlewareInteractionTests
         public List<string> Log { get; } = [];
     }
 
-    private sealed class EchoStage(Ctx ctx) : IPipelineStage<Ctx>
+    private sealed class EchoStage() : IPipelineStage<Ctx>
     {
         public string Name => "Echo";
         public AsyncRetryPolicy? RetryPolicy => null;
@@ -29,7 +29,7 @@ public sealed class PipelineRunnerMiddlewareInteractionTests
     {
         var runner = new PipelineRunner<Ctx>(NullLogger<PipelineRunner<Ctx>>.Instance);
         var ctx = new Ctx();
-        runner.AddStage(new EchoStage(ctx));
+        runner.AddStage(new EchoStage());
 
         runner.UseMiddleware(async (execCtx, next, _) =>
         {
@@ -47,7 +47,7 @@ public sealed class PipelineRunnerMiddlewareInteractionTests
     {
         var runner = new PipelineRunner<Ctx>(NullLogger<PipelineRunner<Ctx>>.Instance);
         var ctx = new Ctx();
-        runner.AddStage(new EchoStage(ctx));
+        runner.AddStage(new EchoStage());
 
         runner.UseMiddleware(async (_, next, _) =>
         {
@@ -82,10 +82,10 @@ public sealed class PipelineRunnerMiddlewareInteractionTests
         var runner = new PipelineRunner<Ctx>(NullLogger<PipelineRunner<Ctx>>.Instance);
         var ctx = new Ctx();
 
-        runner.AddStage(new EchoStage(ctx));
+        runner.AddStage(new EchoStage());
         // Add two more distinct stages
-        runner.AddStage(new NamedStage(ctx, "Second"));
-        runner.AddStage(new NamedStage(ctx, "Third"));
+        runner.AddStage(new NamedStage("Second"));
+        runner.AddStage(new NamedStage("Third"));
 
         var indices = new List<string>();
         runner.UseMiddleware(async (execCtx, next, _) =>
@@ -98,7 +98,7 @@ public sealed class PipelineRunnerMiddlewareInteractionTests
         Assert.Equal(["0:3", "1:3", "2:3"], indices);
     }
 
-    private sealed class NamedStage(Ctx ctx, string name) : IPipelineStage<Ctx>
+    private sealed class NamedStage(string name) : IPipelineStage<Ctx>
     {
         public string Name => name;
         public AsyncRetryPolicy? RetryPolicy => null;
@@ -115,7 +115,7 @@ public sealed class PipelineRunnerMiddlewareInteractionTests
     {
         var runner = new PipelineRunner<Ctx>(NullLogger<PipelineRunner<Ctx>>.Instance);
         var ctx = new Ctx();
-        runner.AddStage(new EchoStage(ctx));
+        runner.AddStage(new EchoStage());
 
         var outerTrace = new List<string>();
         runner.UseMiddleware(async (_, next, _) =>
@@ -156,7 +156,7 @@ public sealed class PipelineRunnerMiddlewareInteractionTests
         });
 
         runner.AddStage(new SkipStage());
-        runner.AddStage(new EchoStage(ctx));
+        runner.AddStage(new EchoStage());
 
         await runner.ExecuteAsync(ctx, CancellationToken.None);
 
@@ -177,7 +177,7 @@ public sealed class PipelineRunnerMiddlewareInteractionTests
     {
         var runner = new PipelineRunner<Ctx>(NullLogger<PipelineRunner<Ctx>>.Instance);
         var ctx = new Ctx();
-        runner.AddStage(new EchoStage(ctx));
+        runner.AddStage(new EchoStage());
 
         runner.UseMiddleware(async (_, next, ct) =>
         {

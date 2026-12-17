@@ -11,12 +11,12 @@ public sealed class ServiceCompositionIntegrationTests
         public int Score { get; set; }
     }
 
-    private sealed class ScoreStage(PipelineCtx ctx, int delta) : IPipelineStage<PipelineCtx>
+    private sealed class ScoreStage(int delta) : IPipelineStage<PipelineCtx>
     {
         public string Name => $"Score+{delta}";
         public AsyncRetryPolicy? RetryPolicy => null;
         public bool ShouldRun(PipelineCtx _) => true;
-        public Task ExecuteAsync(PipelineCtx context, CancellationToken _)
+        public Task ExecuteAsync(PipelineCtx context, CancellationToken cancellationToken)
         {
             context.Log.Add(Name);
             context.Score += delta;
@@ -37,9 +37,9 @@ public sealed class ServiceCompositionIntegrationTests
 
         var ctx = new PipelineCtx();
         runner
-            .AddStage(new ScoreStage(ctx, 10))
-            .AddStage(new ScoreStage(ctx, 20))
-            .AddStage(new ScoreStage(ctx, 30));
+            .AddStage(new ScoreStage(10))
+            .AddStage(new ScoreStage(20))
+            .AddStage(new ScoreStage(30));
 
         var result = await runner.ExecuteAsync(ctx, CancellationToken.None);
 
@@ -59,6 +59,14 @@ public sealed class ServiceCompositionIntegrationTests
         await using var sp = services.BuildServiceProvider();
         var runner = sp.GetPipeline<PipelineCtx>();
 
+        var logger = Mock.Of<ILogger>();
+        var writer = Mock.Of<IOutputWriter>();
+
+        runner
+            .UseMiddleware((ctx, next, ct) => new ExceptionHandlingMiddleware<PipelineCtx>(logger, writer).Invoke(ctx, next, ct))
+            .UseMiddleware((ctx, next, ct) => new StageTimingMiddleware<PipelineCtx>(logger).Invoke(ctx, next, ct))
+            .UseMiddleware((ctx, next, ct) => new ProgressMiddleware<PipelineCtx>(writer).Invoke(ctx, next, ct));
+
         var flaky = new Mock<IPipelineStage<PipelineCtx>>();
         flaky.SetupGet(s => s.Name).Returns("Flaky");
         flaky.SetupGet(s => s.RetryPolicy).Returns((AsyncRetryPolicy?)null);
@@ -69,7 +77,6 @@ public sealed class ServiceCompositionIntegrationTests
             .Setup(s => s.ExecuteAsync(It.IsAny<PipelineCtx>(), It.IsAny<CancellationToken>()))
             .Callback<PipelineCtx, CancellationToken>((c, _) => attempts++)
             .ThrowsAsync(new TimeoutException("t1"));
-        // .Returns(Task.CompletedTask);
 
         var policy = Policy
             .Handle<TimeoutException>()

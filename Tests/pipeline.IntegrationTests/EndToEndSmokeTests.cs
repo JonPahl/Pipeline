@@ -13,7 +13,7 @@ public sealed class EndToEndSmokeTests
         public bool WasCancelled { get; set; }
     }
 
-    private sealed class StepStage(AppCtx ctx, string label, double score) : IPipelineStage<AppCtx>
+    private sealed class StepStage(string label, double score) : IPipelineStage<AppCtx>
     {
         public string Name => label;
         public AsyncRetryPolicy? RetryPolicy => null;
@@ -37,15 +37,14 @@ public sealed class EndToEndSmokeTests
 
         services.AddPipeline<AppCtx>();
 
-        using var sp = services.BuildServiceProvider();
+        await using var sp = services.BuildServiceProvider();
         var runner = sp.GetPipeline<AppCtx>();
 
         // ── 2. Configure stages ────────────────────────────────────────
         var ctx = new AppCtx();
-        runner
-            .AddStage(new StepStage(ctx, "Ingest", 1.0))
-            .AddStage(new StepStage(ctx, "Transform", 2.0))
-            .AddStage(new StepStage(ctx, "Emit", 3.0));
+        runner.AddStage(new StepStage("Ingest", 1.0))
+            .AddStage(new StepStage("Transform", 2.0))
+            .AddStage(new StepStage("Emit", 3.0));
 
         // ── 3. Verify registration ─────────────────────────────────────
         var names = runner.GetStageNamesSnapshot();
@@ -77,11 +76,14 @@ public sealed class EndToEndSmokeTests
     {
         var runner = new PipelineRunner<AppCtx>(NullLogger<PipelineRunner<AppCtx>>.Instance);
         var ctx = new AppCtx();
+        var logger = Mock.Of<ILogger>();
+        var writer = Mock.Of<IOutputWriter>();
 
-        runner
-            .AddStage(new StepStage(ctx, "Good1", 5.0));
+        runner.AddStage(new StepStage("Good1", 5.0));
         runner.AddStage(new AlwaysFails("BadStage"));
-        runner.AddStage(new StepStage(ctx, "Never", 100.0));
+        runner.AddStage(new StepStage("Never", 100.0));
+
+        runner.UseMiddleware((ctx, next, ct) => new ExceptionHandlingMiddleware<AppCtx>(logger, writer).Invoke(ctx, next, ct));
 
         var ex = await Assert.ThrowsAsync<PipelineStageException>(
             () => runner.ExecuteAsync(ctx, CancellationToken.None));
@@ -114,6 +116,5 @@ public sealed class EndToEndSmokeTests
         // Static extension on PipelineRunner
         var runner = new PipelineRunner<AppCtx>(NullLogger<PipelineRunner<AppCtx>>.Instance);
         Assert.Empty(runner.GetStageNamesSnapshot());
-        // Assert.DoesNotThrow(() => runner.ClearStagesCore());
     }
 }

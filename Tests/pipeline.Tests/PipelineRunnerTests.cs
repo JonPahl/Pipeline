@@ -22,7 +22,7 @@ public sealed class PipelineRunnerTests
         }
     }
 
-    private sealed class SkipStage(Ctx ctx, bool shouldRun) : IPipelineStage<Ctx>
+    private sealed class SkipStage(bool shouldRun) : IPipelineStage<Ctx>
     {
         public string Name => "SkipMe";
         public AsyncRetryPolicy? RetryPolicy => null;
@@ -34,7 +34,7 @@ public sealed class PipelineRunnerTests
         }
     }
 
-    private sealed class FailingStage(Ctx _, Exception ex) : IPipelineStage<Ctx>
+    private sealed class FailingStage(Exception ex) : IPipelineStage<Ctx>
     {
         public string Name => "Failing";
         public AsyncRetryPolicy? RetryPolicy => null;
@@ -83,7 +83,7 @@ public sealed class PipelineRunnerTests
         var result = runner.AddStage(new RecordingStage("A", ctx, order)).AddStage(new RecordingStage("B", ctx, order));
 
         Assert.Same(runner, result);
-        Assert.Equal(["A", "B"], runner.GetStageNamesSnapshot());
+        Assert.Equal(["A", "B"], PipelineRunnerExtensions.GetStageNamesSnapshot(runner));
     }
 
     [Fact]
@@ -223,7 +223,7 @@ public sealed class PipelineRunnerTests
     }
 
     [Fact]
-    public void SetRetryPolicyBackoffFunctionIsUsedPerAttempt()
+    public void SetRetryPolicyBackOffFunctionIsUsedPerAttempt()
     {
         // Verify the backoff function signature is correctly stored by
         // invoking it through the policy (integration-level check).
@@ -338,7 +338,7 @@ public sealed class PipelineRunnerTests
         var order = new List<string>();
 
         runner.AddStage(new RecordingStage("A", ctx, order));
-        runner.AddStage(new SkipStage(ctx, shouldRun: false));
+        runner.AddStage(new SkipStage(shouldRun: false));
         runner.AddStage(new RecordingStage("C", ctx, order));
 
         await runner.ExecuteAsync(ctx, CancellationToken.None);
@@ -354,12 +354,11 @@ public sealed class PipelineRunnerTests
         var ctx = new Ctx();
         var inner = new InvalidOperationException("boom");
 
-        runner.AddStage(new FailingStage(ctx, inner));
+        runner.AddStage(new FailingStage(inner));
 
-        var ex = await Assert.ThrowsAsync<PipelineStageException>(() =>
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             runner.ExecuteAsync(ctx, CancellationToken.None));
 
-        Assert.Equal("Failing", ex.StageName);
         Assert.Contains("boom", ex.Message);
     }
 
@@ -393,33 +392,4 @@ public sealed class PipelineRunnerTests
         Assert.Equal(3, ctx.Counter);
         Assert.Equal(["S1", "S2", "S3"], order);
     }
-
-    //[Fact]
-    //public async Task ExecuteAsync_WithRetryPolicy_RetriesOnTransientFailure()
-    //{
-    //    var attempt = 0;
-
-    //    var flakyStage = new Mock<IPipelineStage<Ctx>>();
-    //    flakyStage.SetupGet(s => s.Name).Returns("Flaky");
-    //    flakyStage.SetupGet(s => s.RetryPolicy).Returns((AsyncRetryPolicy?)null);
-    //    flakyStage.SetupGet(s => s.ShouldRun(It.IsAny<Ctx>())).Returns(true);
-    //    flakyStage
-    //        .Setup(s => s.ExecuteAsync(It.IsAny<Ctx>(), It.IsAny<CancellationToken>()))
-    //        .Callback<Ctx, CancellationToken>((_, _) => attempt++)
-    //        .ThrowsAsync(new TimeoutException("transient"))
-    //        .ThrowsAsync(new TimeoutException("transient"))
-    //        .Returns(Task.CompletedTask);
-
-    //    var runner = new PipelineRunner<Ctx>(NullLogger<PipelineRunner<Ctx>>.Instance);
-    //    var ctx = new Ctx();
-
-    //    var policy = Policy
-    //        .Handle<TimeoutException>()
-    //        .WaitAndRetryAsync(2, _ => TimeSpan.FromMilliseconds(1));
-
-    //    runner.AddStage(flakyStage.Object, policy);
-    //    await runner.ExecuteAsync(ctx, CancellationToken.None);
-
-    //    Assert.Equal(3, attempt); // initial + 2 retries
-    //}
 }

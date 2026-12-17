@@ -1,14 +1,13 @@
 ﻿namespace pipeline.IntegrationTests;
 
 /// <summary>
-/// Tests exercising <see cref="IPipelineIntrospection{TContext}"/> directly
-/// through its interface contract.
+/// Tests exercising <see cref="IPipelineIntrospection{TContext}"/> directly through its interface contract.
 /// </summary>
 public sealed class IPipelineIntrospectionIntegrationTests
 {
     public sealed record Ctx;
 
-    private static IPipelineStage<Ctx> Stub(string name)
+    private static IPipelineStage<Ctx> stub(string name)
     {
         var m = new Mock<IPipelineStage<Ctx>>();
         m.SetupGet(s => s.Name).Returns(name);
@@ -28,9 +27,9 @@ public sealed class IPipelineIntrospectionIntegrationTests
     {
         var runner = new PipelineRunner<Ctx>(NullLogger<PipelineRunner<Ctx>>.Instance);
 
-        runner.AddStage(Stub("One"));
-        runner.AddStage(Stub("Two"));
-        runner.AddStage(Stub("Three"));
+        runner.AddStage(stub("One"));
+        runner.AddStage(stub("Two"));
+        runner.AddStage(stub("Three"));
 
         Assert.Equal(["One", "Two", "Three"], runner.StageNames);
     }
@@ -40,8 +39,8 @@ public sealed class IPipelineIntrospectionIntegrationTests
     {
         var runner = new PipelineRunner<Ctx>(NullLogger<PipelineRunner<Ctx>>.Instance);
 
-        runner.AddStage(Stub("A"));
-        runner.AddStage(Stub("B"));
+        runner.AddStage(stub("A"));
+        runner.AddStage(stub("B"));
         Assert.Equal(2, runner.StageNames.Count);
 
         runner.ClearStages();
@@ -63,10 +62,10 @@ public sealed class IPipelineIntrospectionIntegrationTests
     {
         var runner = new PipelineRunner<Ctx>(NullLogger<PipelineRunner<Ctx>>.Instance);
 
-        runner.AddStage(Stub("A"));
+        runner.AddStage(stub("A"));
         var snap = runner.StageNames;
 
-        runner.AddStage(Stub("B"));
+        runner.AddStage(stub("B"));
 
         // Original snapshot unchanged
         Assert.Equal(["A"], snap);

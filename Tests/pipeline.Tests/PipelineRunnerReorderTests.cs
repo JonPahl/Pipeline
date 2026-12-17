@@ -1,8 +1,5 @@
 ﻿namespace Pipeline.Tests;
 
-// ─────────────────────────────────────────────────────────────────────────────
-// PipelineRunner<TContext>.Reorder – additional edge cases
-// ─────────────────────────────────────────────────────────────────────────────
 public sealed class PipelineRunnerReorderTests
 {
     public sealed record Ctx;
@@ -38,7 +35,7 @@ public sealed class PipelineRunnerReorderTests
     {
         var runner = new PipelineRunner<Ctx>(NullLogger<PipelineRunner<Ctx>>.Instance);
         runner.AddStage(Stage("A")).AddStage(Stage("B"));
-        IPipeline<Ctx> result = runner.Reorder("B", 0);
+        var result = runner.Reorder("B", 0);
         Assert.Same(runner, result);
     }
 }

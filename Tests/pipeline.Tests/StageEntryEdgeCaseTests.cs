@@ -7,7 +7,7 @@ public sealed class StageEntryEdgeCaseTests
 {
     public sealed record Ctx;
 
-    private static IPipelineStage<Ctx> Stage(string name)
+    private static IPipelineStage<Ctx> stage(string name)
     {
         var m = new Mock<IPipelineStage<Ctx>>();
         m.SetupGet(s => s.Name).Returns(name);
@@ -18,7 +18,7 @@ public sealed class StageEntryEdgeCaseTests
     [Fact]
     public void CustomBackoffFunctionIsUsed()
     {
-        var entry = new StageEntry<Ctx>(Stage("A"), null)
+        var entry = new StageEntry<Ctx>(stage("A"), null)
         {
             Backoff = a => TimeSpan.FromMilliseconds(a * 10)
         };
@@ -30,21 +30,21 @@ public sealed class StageEntryEdgeCaseTests
     [Fact]
     public void MaxAttemptsCanBeSetToZero()
     {
-        var entry = new StageEntry<Ctx>(Stage("A"), null) { MaxAttempts = 0 };
+        var entry = new StageEntry<Ctx>(stage("A"), null) { MaxAttempts = 0 };
         Assert.Equal(0, entry.MaxAttempts);
     }
 
     [Fact]
     public void MaxAttemptsCanBeSetToLargeValue()
     {
-        var entry = new StageEntry<Ctx>(Stage("A"), null) { MaxAttempts = 100 };
+        var entry = new StageEntry<Ctx>(stage("A"), null) { MaxAttempts = 100 };
         Assert.Equal(100, entry.MaxAttempts);
     }
 
     [Fact]
     public void RecordCtorParametersAreStored()
     {
-        var stage = Stage("Stored");
+        var stage = StageEntryEdgeCaseTests.stage("Stored");
         var policy = Policy.Handle<Exception>().WaitAndRetryAsync(1, _ => TimeSpan.Zero);
         var entry = new StageEntry<Ctx>(stage, policy);
         Assert.Same(stage, entry.Stage);

@@ -1,9 +1,8 @@
-﻿namespace Pipeline.Middleware;
+﻿namespace greyGhoul.pipeline.middleware;
 
 /// <summary>Prints stage progress labels and success/failure timing to the console.</summary>
 public sealed class ProgressMiddleware<TContext>(IOutputWriter writer) : IPipelineMiddleware<TContext> where TContext : class
 {
-
     /// <summary>Writes the stage label, awaits the next link, then reports duration or error.</summary>
     /// <param name="context">Stage execution context providing index and stage name.</param>
     /// <param name="next">The next middleware link or core stage delegate.</param>

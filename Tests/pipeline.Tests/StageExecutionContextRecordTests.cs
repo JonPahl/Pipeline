@@ -4,7 +4,7 @@ public sealed class StageExecutionContextRecordTests
 {
     public sealed record Ctx;
 
-    private static IPipelineStage<Ctx> Stage(string name)
+    private static IPipelineStage<Ctx> stage(string name)
     {
         var m = new Mock<IPipelineStage<Ctx>>();
         m.SetupGet(s => s.Name).Returns(name);
@@ -15,14 +15,14 @@ public sealed class StageExecutionContextRecordTests
     [Fact]
     public void MetricDefaultsToNull()
     {
-        var ctx = new StageExecutionContext<Ctx>(Stage("A"), new Ctx(), 0, 1);
+        var ctx = new StageExecutionContext<Ctx>(stage("A"), new Ctx(), 0, 1);
         Assert.Null(ctx.Metric);
     }
 
     [Fact]
     public void MetricCanBeSet()
     {
-        var ctx = new StageExecutionContext<Ctx>(Stage("A"), new Ctx(), 0, 1);
+        var ctx = new StageExecutionContext<Ctx>(stage("A"), new Ctx(), 0, 1);
         var metric = new StageMetric { StageName = "A", Success = true };
         ctx.Metric = metric;
         Assert.Same(metric, ctx.Metric);
@@ -31,7 +31,7 @@ public sealed class StageExecutionContextRecordTests
     [Fact]
     public void RecordEqualityByValue()
     {
-        var stage = Stage("Same");
+        var stage = StageExecutionContextRecordTests.stage("Same");
         var ctx = new Ctx();
         var a = new StageExecutionContext<Ctx>(stage, ctx, 2, 5);
         var b = new StageExecutionContext<Ctx>(stage, ctx, 2, 5);
@@ -42,7 +42,7 @@ public sealed class StageExecutionContextRecordTests
     [Fact]
     public void RecordInequalityWhenIndexDiffers()
     {
-        var stage = Stage("X");
+        var stage = StageExecutionContextRecordTests.stage("X");
         var ctx = new Ctx();
         var a = new StageExecutionContext<Ctx>(stage, ctx, 0, 3);
         var b = new StageExecutionContext<Ctx>(stage, ctx, 1, 3);
@@ -52,7 +52,7 @@ public sealed class StageExecutionContextRecordTests
     [Fact]
     public void WithExpressionPreservesOtherFields()
     {
-        var stage = Stage("Original");
+        var stage = StageExecutionContextRecordTests.stage("Original");
         var ctx = new Ctx();
         var original = new StageExecutionContext<Ctx>(stage, ctx, 1, 4) { Metric = new StageMetric() };
         var copy = original with { StageIndex = 9 };
@@ -68,7 +68,7 @@ public sealed class StageExecutionContextRecordTests
     [Fact]
     public void StagePropertyReturnsCorrectStage()
     {
-        var stage = Stage("MyStage");
+        var stage = StageExecutionContextRecordTests.stage("MyStage");
         var ctx = new StageExecutionContext<Ctx>(stage, new Ctx(), 0, 1);
         Assert.Same(stage, ctx.Stage);
     }
@@ -77,7 +77,7 @@ public sealed class StageExecutionContextRecordTests
     public void PipelineContextPropertyReturnsCorrectContext()
     {
         var pipelineCtx = new Ctx();
-        var ctx = new StageExecutionContext<Ctx>(Stage("A"), pipelineCtx, 0, 1);
+        var ctx = new StageExecutionContext<Ctx>(stage("A"), pipelineCtx, 0, 1);
         Assert.Same(pipelineCtx, ctx.PipelineContext);
     }
 }

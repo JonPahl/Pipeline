@@ -1,4 +1,4 @@
-﻿namespace Pipeline.middleware;
+﻿namespace greyGhoul.pipeline.middleware;
 
 /// <summary>Defines a cross-cutting handler that wraps each pipeline stage execution.</summary>
 /// <typeparam name="TContext">The reference-type context flowing through the pipeline.</typeparam>

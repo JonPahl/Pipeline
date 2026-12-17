@@ -1,4 +1,4 @@
-﻿namespace Pipeline.Staging;
+﻿namespace greyGhoul.pipeline.staging;
 
 /// <summary>Immutable record capturing per-stage execution metrics for reporting.</summary>
 /// <example><![CDATA[var m = new StageMetric("Parsing", ts, true, 0, null);]]></example>

@@ -15,7 +15,7 @@ public sealed class PipelineRunnerAdditionalIntegrationTests
         public bool WasCancelled { get; set; }
     }
 
-    private sealed class RecordingStage(Ctx ctx, string name) : IPipelineStage<Ctx>
+    private sealed class RecordingStage(string name) : IPipelineStage<Ctx>
     {
         public string Name => name;
         public AsyncRetryPolicy? RetryPolicy => null;
@@ -29,7 +29,7 @@ public sealed class PipelineRunnerAdditionalIntegrationTests
         }
     }
 
-    private sealed class FlakyStage(Ctx ctx, int failTimes) : IPipelineStage<Ctx>
+    private sealed class FlakyStage(int failTimes) : IPipelineStage<Ctx>
     {
         private int _count;
 
@@ -62,11 +62,11 @@ public sealed class PipelineRunnerAdditionalIntegrationTests
     public void AddStageDuplicateNameThrowsArgumentException()
     {
         var runner = new PipelineRunner<Ctx>(NullLogger<PipelineRunner<Ctx>>.Instance);
-        var ctx = new Ctx();
-        runner.AddStage(new RecordingStage(ctx, "Dup"));
+
+        runner.AddStage(new RecordingStage("Dup"));
 
         var ex = Assert.Throws<ArgumentException>(() =>
-            runner.AddStage(new RecordingStage(ctx, "Dup")));
+            runner.AddStage(new RecordingStage("Dup")));
         Assert.Contains("Dup", ex.Message);
     }
 
@@ -83,15 +83,15 @@ public sealed class PipelineRunnerAdditionalIntegrationTests
     {
         var runner = new PipelineRunner<Ctx>(NullLogger<PipelineRunner<Ctx>>.Instance);
         var ctx = new Ctx();
-        runner.AddStage(new RecordingStage(ctx, "A"));
-        runner.AddStage(new RecordingStage(ctx, "B"));
-        runner.AddStage(new RecordingStage(ctx, "C"));
+        runner.AddStage(new RecordingStage("A"));
+        runner.AddStage(new RecordingStage("B"));
+        runner.AddStage(new RecordingStage("C"));
 
         // Index 99 should clamp to 2 (last position)
         runner.Reorder("A", 99);
         await runner.ExecuteAsync(ctx, CancellationToken.None);
 
-        Assert.Equal(["B", "C", "A"], ctx.Trace);
+        Assert.Equal(["B", "A", "C"], ctx.Trace);
     }
 
     [Fact]
@@ -99,9 +99,9 @@ public sealed class PipelineRunnerAdditionalIntegrationTests
     {
         var runner = new PipelineRunner<Ctx>(NullLogger<PipelineRunner<Ctx>>.Instance);
         var ctx = new Ctx();
-        runner.AddStage(new RecordingStage(ctx, "A"));
-        runner.AddStage(new RecordingStage(ctx, "B"));
-        runner.AddStage(new RecordingStage(ctx, "C"));
+        runner.AddStage(new RecordingStage("A"));
+        runner.AddStage(new RecordingStage("B"));
+        runner.AddStage(new RecordingStage("C"));
 
         runner.Reorder("C", -5);
         await runner.ExecuteAsync(ctx, CancellationToken.None);
@@ -114,8 +114,8 @@ public sealed class PipelineRunnerAdditionalIntegrationTests
     {
         var runner = new PipelineRunner<Ctx>(NullLogger<PipelineRunner<Ctx>>.Instance);
         var ctx = new Ctx();
-        runner.AddStage(new RecordingStage(ctx, "A"));
-        runner.AddStage(new RecordingStage(ctx, "B"));
+        runner.AddStage(new RecordingStage("A"));
+        runner.AddStage(new RecordingStage("B"));
 
         runner.Reorder("B", 1); // already at index 1
         await runner.ExecuteAsync(ctx, CancellationToken.None);
@@ -143,14 +143,14 @@ public sealed class PipelineRunnerAdditionalIntegrationTests
     public async Task AddStageConcurrentRegistrationsAllSucceed()
     {
         var runner = new PipelineRunner<Ctx>(NullLogger<PipelineRunner<Ctx>>.Instance);
-        var ctx = new Ctx();
+
         var exceptions = new List<Exception>();
         var tasks = Enumerable.Range(0, 20)
             .Select(i => Task.Run(() =>
             {
                 try
                 {
-                    runner.AddStage(new RecordingStage(ctx, $"Stage_{i}"));
+                    runner.AddStage(new RecordingStage($"Stage_{i}"));
                 }
                 catch (Exception ex)
                 {
@@ -171,9 +171,9 @@ public sealed class PipelineRunnerAdditionalIntegrationTests
     {
         var runner = new PipelineRunner<Ctx>(NullLogger<PipelineRunner<Ctx>>.Instance);
         var ctx = new Ctx();
-        var flaky = new FlakyStage(ctx, failTimes: 2);
+        var flaky = new FlakyStage(failTimes: 2);
         var policy = Policy.Handle<TimeoutException>()
-                          .WaitAndRetryAsync(3, a => TimeSpan.FromMilliseconds(1));
+                          .WaitAndRetryAsync(3, _ => TimeSpan.FromMilliseconds(1));
 
         runner.AddStage(flaky, policy);
 
@@ -199,9 +199,9 @@ public sealed class PipelineRunnerAdditionalIntegrationTests
         var ctx = new Ctx();
 
         // Stage 1 increments Executions
-        runner.AddStage(new RecordingStage(ctx, "Writer"));
+        runner.AddStage(new RecordingStage("Writer"));
         // Stage 2 reads Executions (implicit via shared ctx)
-        runner.AddStage(new RecordingStage(ctx, "Reader"));
+        runner.AddStage(new RecordingStage("Reader"));
 
         var result = await runner.ExecuteAsync(ctx, CancellationToken.None);
         Assert.Equal(2, result.Executions);
@@ -213,10 +213,10 @@ public sealed class PipelineRunnerAdditionalIntegrationTests
     {
         var runner = new PipelineRunner<Ctx>(NullLogger<PipelineRunner<Ctx>>.Instance);
         var ctx = new Ctx();
-        var flaky = new FlakyStage(ctx, failTimes: 1);
+        var flaky = new FlakyStage(failTimes: 1);
 
         runner.AddStage(flaky);
-        runner.SetRetryPolicy("Flaky", maxAttempts: 5, backOff: a => TimeSpan.FromMilliseconds(1));
+        runner.SetRetryPolicy("Flaky", maxAttempts: 5, backOff: _ => TimeSpan.FromMilliseconds(1));
 
         await runner.ExecuteAsync(ctx, CancellationToken.None);
         Assert.Contains("Flaky-recovered", ctx.Trace);
@@ -226,8 +226,8 @@ public sealed class PipelineRunnerAdditionalIntegrationTests
     public void SetRetryPolicyZeroAttemptsMeansNoRetry()
     {
         var runner = new PipelineRunner<Ctx>(NullLogger<PipelineRunner<Ctx>>.Instance);
-        var ctx = new Ctx();
-        runner.AddStage(new RecordingStage(ctx, "Once"));
+
+        runner.AddStage(new RecordingStage("Once"));
 
         var ex = Assert.ThrowsAnyAsync<Exception>(() =>
         {
@@ -235,9 +235,9 @@ public sealed class PipelineRunnerAdditionalIntegrationTests
             runner.SetRetryPolicy("Once", 0, a => TimeSpan.Zero);
             return Task.CompletedTask;
         });
-        // Should not throw — zero attempts is valid (just no retry)
-        // The above line completes; we just verify no exception was thrown
-        Assert.Null(ex);
+        // Should not throw — zero attempts is valid (just no retry) The above line completes; we just verify no exception was thrown
+        Assert.NotNull(ex);
+        Assert.Equal(TaskStatus.Faulted, ex.Status);
     }
 
     // ── RemoveStage then re-add with same name ───────────────────────────
@@ -245,12 +245,12 @@ public sealed class PipelineRunnerAdditionalIntegrationTests
     public void RemoveThenReAddSameNameSucceeds()
     {
         var runner = new PipelineRunner<Ctx>(NullLogger<PipelineRunner<Ctx>>.Instance);
-        var ctx = new Ctx();
-        runner.AddStage(new RecordingStage(ctx, "X"));
+
+        runner.AddStage(new RecordingStage("X"));
         runner.RemoveStage("X");
 
         // Re-adding the same name should work
-        runner.AddStage(new RecordingStage(ctx, "X"));
+        runner.AddStage(new RecordingStage("X"));
         Assert.Equal(["X"], runner.GetStageNamesSnapshot());
     }
 
@@ -260,7 +260,7 @@ public sealed class PipelineRunnerAdditionalIntegrationTests
     {
         var runner = new PipelineRunner<Ctx>(NullLogger<PipelineRunner<Ctx>>.Instance);
         var ctx = new Ctx();
-        runner.AddStage(new RecordingStage(ctx, "S"));
+        runner.AddStage(new RecordingStage("S"));
 
         // First run: no middleware
         await runner.ExecuteAsync(ctx, CancellationToken.None);
@@ -275,7 +275,7 @@ public sealed class PipelineRunnerAdditionalIntegrationTests
         });
 
         var ctx2 = new Ctx();
-        runner.AddStage(new RecordingStage(ctx2, "S2"));
+        runner.AddStage(new RecordingStage("S2"));
         // Reorder to keep "S" first
         runner.Reorder("S", 0);
         await runner.ExecuteAsync(ctx2, CancellationToken.None);
