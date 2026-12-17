@@ -10,14 +10,6 @@ public sealed class PipelineRunnerUseMiddlewareTests
         public List<string> Log { get; } = [];
     }
 
-    private sealed class Echo(Ctx ctx) : IPipelineStage<Ctx>
-    {
-        public string Name => "Echo";
-        public AsyncRetryPolicy? RetryPolicy => null;
-        public bool ShouldRun(Ctx _) => true;
-        public Task ExecuteAsync(Ctx _, CancellationToken ct) => Task.CompletedTask;
-    }
-
     [Fact]
     public void UseMiddlewareNullDelegateThrowsArgumentNull()
     {

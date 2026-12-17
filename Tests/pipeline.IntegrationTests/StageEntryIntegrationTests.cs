@@ -8,7 +8,7 @@ public sealed class StageEntryIntegrationTests
 {
     public sealed record Ctx { public int Hit { get; set; } }
 
-    private sealed class HitStage(Ctx ctx) : IPipelineStage<Ctx>
+    private sealed class HitStage() : IPipelineStage<Ctx>
     {
         public string Name => "Hit";
         public AsyncRetryPolicy? RetryPolicy => null;
@@ -83,7 +83,7 @@ public sealed class StageEntryIntegrationTests
     {
         var runner = new PipelineRunner<Ctx>(NullLogger<PipelineRunner<Ctx>>.Instance);
         var ctx = new Ctx();
-        runner.AddStage(new HitStage(ctx));
+        runner.AddStage(new HitStage());
 
         // Verify the internal entry has default values
         var snapshot = runner.GetStageNamesSnapshot();

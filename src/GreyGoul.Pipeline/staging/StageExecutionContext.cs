@@ -1,4 +1,4 @@
-﻿namespace Pipeline.Staging;
+﻿namespace greyGhoul.pipeline.staging;
 
 /// <summary>Carries per-stage execution state (index, total, metric) through the middleware chain.</summary>
 public sealed record StageExecutionContext<TContext>(

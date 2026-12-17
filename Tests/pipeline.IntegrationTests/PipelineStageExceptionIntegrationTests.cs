@@ -19,9 +19,16 @@ public sealed class PipelineStageExceptionIntegrationTests
     [Fact]
     public async Task PipelineWrapsStageExceptionWithStageName()
     {
+        var logger = Mock.Of<ILogger>();
+        var writer = Mock.Of<IOutputWriter>();
+
         var runner = new PipelineRunner<Ctx>(NullLogger<PipelineRunner<Ctx>>.Instance);
         var inner = new InvalidOperationException("root cause");
         runner.AddStage(new ThrowingStage(inner));
+
+        runner.UseMiddleware((ctx, next, ct) => new ExceptionHandlingMiddleware<Ctx>(logger, writer).Invoke(ctx, next, ct))
+            .UseMiddleware((ctx, next, ct) => new StageTimingMiddleware<Ctx>(logger).Invoke(ctx, next, ct))
+            .UseMiddleware((ctx, next, ct) => new ProgressMiddleware<Ctx>(writer).Invoke(ctx, next, ct));
 
         var ex = await Assert.ThrowsAsync<PipelineStageException>(
             () => runner.ExecuteAsync(new Ctx(), CancellationToken.None));

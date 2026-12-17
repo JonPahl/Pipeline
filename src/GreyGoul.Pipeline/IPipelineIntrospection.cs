@@ -1,4 +1,4 @@
-﻿namespace Pipeline;
+﻿namespace greyGhoul.pipeline;
 
 /// <summary>
 /// Read-only snapshot accessor. Implemented by <see cref="PipelineRunner{TContext}"/>

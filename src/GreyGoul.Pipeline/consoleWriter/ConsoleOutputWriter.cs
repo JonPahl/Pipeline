@@ -1,4 +1,4 @@
-﻿namespace Pipeline.consoleWriter;
+﻿namespace greyGhoul.pipeline.consoleWriter;
 
 /// <summary>
 /// output writer to wrap spectre console output.

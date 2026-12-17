@@ -38,7 +38,7 @@ public sealed class PipelineRunnerRemoveStageTests
     {
         var runner = new PipelineRunner<Ctx>(NullLogger<PipelineRunner<Ctx>>.Instance);
         runner.AddStage(Stage("A")).AddStage(Stage("B"));
-        IPipeline<Ctx> result = runner.RemoveStage("A");
+        var result = runner.RemoveStage("A");
         Assert.Same(runner, result);
     }
 }

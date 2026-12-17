@@ -1,8 +1,7 @@
 ﻿namespace pipeline.IntegrationTests;
 
 /// <summary>
-/// Verifies that CancellationToken propagates correctly through every layer:
-/// runner → middleware → stage, and that partial state is preserved.
+/// Verifies that CancellationToken propagates correctly through every layer: runner → middleware → stage, and that partial state is preserved.
 /// </summary>
 public sealed class CancellationPropagationIntegrationTests
 {
@@ -11,7 +10,7 @@ public sealed class CancellationPropagationIntegrationTests
         public List<string> Completed { get; } = [];
     }
 
-    private sealed class SlowStage(Ctx ctx, int delayMs) : IPipelineStage<Ctx>
+    private sealed class SlowStage(int delayMs) : IPipelineStage<Ctx>
     {
         public string Name => $"Slow_{delayMs}";
         public AsyncRetryPolicy? RetryPolicy => null;
@@ -24,7 +23,7 @@ public sealed class CancellationPropagationIntegrationTests
         }
     }
 
-    private sealed class ImmediateStage(Ctx ctx) : IPipelineStage<Ctx>
+    private sealed class ImmediateStage() : IPipelineStage<Ctx>
     {
         public string Name => "Immediate";
         public AsyncRetryPolicy? RetryPolicy => null;
@@ -41,7 +40,7 @@ public sealed class CancellationPropagationIntegrationTests
     {
         var runner = new PipelineRunner<Ctx>(NullLogger<PipelineRunner<Ctx>>.Instance);
         var ctx = new Ctx();
-        runner.AddStage(new ImmediateStage(ctx));
+        runner.AddStage(new ImmediateStage());
 
         using var cts = new CancellationTokenSource();
         await cts.CancelAsync();
@@ -59,8 +58,8 @@ public sealed class CancellationPropagationIntegrationTests
         var ctx = new Ctx();
 
         runner
-            .AddStage(new ImmediateStage(ctx))
-            .AddStage(new SlowStage(ctx, delayMs: 5000));
+            .AddStage(new ImmediateStage())
+            .AddStage(new SlowStage(delayMs: 5000));
 
         using var cts = new CancellationTokenSource(50);
         cts.CancelAfter(TimeSpan.FromMilliseconds(50));
@@ -73,29 +72,29 @@ public sealed class CancellationPropagationIntegrationTests
         Assert.DoesNotContain("Slow_5000", ctx.Completed);
     }
 
-    //[Fact]
-    //public async Task Middleware_Cancellation_WritesCancelledMessage()
-    //{
-    //    var writer = new Mock<IOutputWriter>();
-    //    var progress = new ProgressMiddleware<Ctx>(writer.Object);
-    //    var stage = new Mock<IPipelineStage<Ctx>>();
-    //    stage.SetupGet(s => s.Name).Returns("Slow");
+    [Fact]
+    public async Task MiddlewareCancellationWritesCancelledMessage()
+    {
+        var writer = new Mock<IOutputWriter>();
+        var progress = new ProgressMiddleware<Ctx>(writer.Object);
+        var stage = new Mock<IPipelineStage<Ctx>>();
+        stage.SetupGet(s => s.Name).Returns("Slow");
 
-    //    var execCtx = new StageExecutionContext<Ctx>(stage.Object, new Ctx(), 0, 1);
+        var execCtx = new StageExecutionContext<Ctx>(stage.Object, new Ctx(), 0, 1);
 
-    //    using var cts = new CancellationTokenSource();
-    //    cts.Cancel();
+        using var cts = new CancellationTokenSource();
+        await cts.CancelAsync();
 
-    //    await Assert.ThrowsAsync<OperationCanceledException>(
-    //        () => progress.Invoke(
-    //            execCtx,
-    //            () => Task.FromException(new OperationCanceledException(cts.Token)),
-    //            cts.Token));
+        await Assert.ThrowsAsync<OperationCanceledException>(
+            () => progress.Invoke(
+                execCtx,
+                () => Task.FromException(new OperationCanceledException(cts.Token)),
+                cts.Token));
 
-    //    writer.Verify(
-    //        w => w.WriteLine(It.Is<string>(s => s.Contains("cancelled")),
-    //        Times.Once));
-    //}
+        writer.Verify(
+            w => w.WriteLine(It.Is<string>(s => s.Contains("cancelled")), null),
+            Times.Once);
+    }
 
     [Fact]
     public async Task StageChecksTokenInExecuteAsyncThrows()

@@ -63,13 +63,6 @@ public sealed class LinkedListExtensionsIntegrationTests
         Assert.Throws<ArgumentOutOfRangeException>(() => list.ReplaceAt(1, 0));
     }
 
-    //[Fact]
-    //public void ReplaceAt_NullReference_Throws()
-    //{
-    //    LinkedList<int> ? null = null;
-    //    Assert.Throws<ArgumentNullException>("list", () => null!.ReplaceAt(0, 1));
-    //}
-
     [Fact]
     public void ChainedMoveToMultipleReordersConsistentState()
     {

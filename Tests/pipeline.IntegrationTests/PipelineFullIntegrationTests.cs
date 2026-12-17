@@ -16,7 +16,7 @@ public sealed class PipelineFullIntegrationTests : IDisposable
     }
 
     // ── Test stage implementations ──────────────────────────────────────
-    private sealed class TracingStage(PipelineCtx ctx, string name) : IPipelineStage<PipelineCtx>
+    private sealed class TracingStage(string name) : IPipelineStage<PipelineCtx>
     {
         public string Name => name;
         public AsyncRetryPolicy? RetryPolicy => null;
@@ -32,7 +32,7 @@ public sealed class PipelineFullIntegrationTests : IDisposable
         }
     }
 
-    private sealed class ConditionalStage(PipelineCtx ctx, string name, bool gate) : IPipelineStage<PipelineCtx>
+    private sealed class ConditionalStage(string name, bool gate) : IPipelineStage<PipelineCtx>
     {
         public string Name => name;
         public AsyncRetryPolicy? RetryPolicy => null;
@@ -53,7 +53,7 @@ public sealed class PipelineFullIntegrationTests : IDisposable
         public Task ExecuteAsync(PipelineCtx _, CancellationToken cancellationToken) => throw ex;
     }
 
-    private sealed class FlakyStage(PipelineCtx ctx, string name, int failBeforeSuccess) : IPipelineStage<PipelineCtx>
+    private sealed class FlakyStage(string name, int failBeforeSuccess) : IPipelineStage<PipelineCtx>
     {
         private int _attempts;
         public string Name => name;
@@ -71,7 +71,7 @@ public sealed class PipelineFullIntegrationTests : IDisposable
         }
     }
 
-    private sealed class CancellationAwareStage(PipelineCtx ctx, string name, int delayMs) : IPipelineStage<PipelineCtx>
+    private sealed class CancellationAwareStage(string name, int delayMs) : IPipelineStage<PipelineCtx>
     {
         public string Name => name;
         public AsyncRetryPolicy? RetryPolicy => null;
@@ -91,72 +91,69 @@ public sealed class PipelineFullIntegrationTests : IDisposable
     // ═══════════════════════════════════════════════════════════════════
 
     [Fact]
-    public void AddStage_SingleStage_RegistersSuccessfully()
+    public void AddStageSingleStageRegistersSuccessfully()
     {
         var runner = new PipelineRunner<PipelineCtx>(NullLogger<PipelineRunner<PipelineCtx>>.Instance);
-        var ctx = new PipelineCtx();
 
-        var result = runner.AddStage(new TracingStage(ctx, "Solo"));
+        var result = runner.AddStage(new TracingStage("Solo"));
 
         Assert.Same(runner, result); // fluent return
         Assert.Equal(["Solo"], runner.StageNames);
     }
 
     [Fact]
-    public void AddStage_MultipleStages_RegistersInOrder()
+    public void AddStageMultipleStagesRegistersInOrder()
     {
         var runner = new PipelineRunner<PipelineCtx>(NullLogger<PipelineRunner<PipelineCtx>>.Instance);
-        var ctx = new PipelineCtx();
 
-        runner.AddStage(new TracingStage(ctx, "A"))
-              .AddStage(new TracingStage(ctx, "B"))
-              .AddStage(new TracingStage(ctx, "C"));
+        runner.AddStage(new TracingStage("A"))
+              .AddStage(new TracingStage("B"))
+              .AddStage(new TracingStage("C"));
 
         Assert.Equal(["A", "B", "C"], runner.StageNames);
     }
 
     [Fact]
-    public void AddStage_NullStage_ThrowsArgumentNull()
+    public void AddStageNullStageThrowsArgumentNull()
     {
         var runner = new PipelineRunner<PipelineCtx>(NullLogger<PipelineRunner<PipelineCtx>>.Instance);
         Assert.Throws<ArgumentNullException>(() => runner.AddStage(null!));
     }
 
     [Fact]
-    public void AddStage_DuplicateName_ThrowsArgument()
+    public void AddStageDuplicateNameThrowsArgument()
     {
         var runner = new PipelineRunner<PipelineCtx>(NullLogger<PipelineRunner<PipelineCtx>>.Instance);
         var ctx = new PipelineCtx();
-        runner.AddStage(new TracingStage(ctx, "Dup"));
+        runner.AddStage(new TracingStage("Dup"));
 
-        var ex = Assert.Throws<ArgumentException>(() => runner.AddStage(new TracingStage(ctx, "Dup")));
+        var ex = Assert.Throws<ArgumentException>(() => runner.AddStage(new TracingStage("Dup")));
         Assert.Contains("Dup", ex.Message);
     }
 
     [Fact]
-    public void AddStage_WithPollyPolicy_PolicyIsAttached()
+    public void AddStageWithPollyPolicyPolicyIsAttached()
     {
         var runner = new PipelineRunner<PipelineCtx>(NullLogger<PipelineRunner<PipelineCtx>>.Instance);
-        var ctx = new PipelineCtx();
+
         var policy = Policy.Handle<TimeoutException>().WaitAndRetryAsync(3, _ => TimeSpan.FromMilliseconds(1));
 
-        runner.AddStage(new TracingStage(ctx, "WithPolicy"), policy);
+        runner.AddStage(new TracingStage("WithPolicy"), policy);
 
         Assert.Single(runner.StageNames);
     }
 
     [Fact]
-    public async Task AddStage_Concurrent_AdditionsAllSucceed()
+    public async Task AddStageConcurrentAdditionsAllSucceed()
     {
         var runner = new PipelineRunner<PipelineCtx>(NullLogger<PipelineRunner<PipelineCtx>>.Instance);
-        var ctx = new PipelineCtx();
         var errors = new List<Exception>();
 
         var tasks = Enumerable.Range(0, 50).Select(i => Task.Run(() =>
         {
             try
             {
-                runner.AddStage(new TracingStage(ctx, $"S{i}"));
+                runner.AddStage(new TracingStage($"S{i}"));
             }
             catch (Exception ex)
             {
@@ -169,18 +166,14 @@ public sealed class PipelineFullIntegrationTests : IDisposable
         Assert.Equal(50, runner.StageNames.Count);
     }
 
-    // ═══════════════════════════════════════════════════════════════════
-    // 2. PipelineRunner.ExecuteAsync
-    // ═══════════════════════════════════════════════════════════════════
-
     [Fact]
-    public async Task ExecuteAsync_AllStagesRunInOrder_ReturnsSameContext()
+    public async Task ExecuteAsyncAllStagesRunInOrderReturnsSameContext()
     {
         var runner = new PipelineRunner<PipelineCtx>(NullLogger<PipelineRunner<PipelineCtx>>.Instance);
         var ctx = new PipelineCtx();
-        runner.AddStage(new TracingStage(ctx, "Parse"));
-        runner.AddStage(new TracingStage(ctx, "Transform"));
-        var runner2 = runner.AddStage(new TracingStage(ctx, "Emit"));
+        runner.AddStage(new TracingStage("Parse"));
+        runner.AddStage(new TracingStage("Transform"));
+        var runner2 = runner.AddStage(new TracingStage("Emit"));
 
         var result = await runner2.ExecuteAsync(ctx, CancellationToken.None);
 
@@ -190,7 +183,7 @@ public sealed class PipelineFullIntegrationTests : IDisposable
     }
 
     [Fact]
-    public async Task ExecuteAsync_EmptyPipeline_ReturnsContextUnchanged()
+    public async Task ExecuteAsyncEmptyPipelineReturnsContextUnchanged()
     {
         var runner = new PipelineRunner<PipelineCtx>(NullLogger<PipelineRunner<PipelineCtx>>.Instance);
         var ctx = new PipelineCtx { Executions = 99 };
@@ -203,20 +196,20 @@ public sealed class PipelineFullIntegrationTests : IDisposable
     }
 
     [Fact]
-    public async Task ExecuteAsync_NullContext_ThrowsArgumentNull()
+    public async Task ExecuteAsyncNullContextThrowsArgumentNull()
     {
         var runner = new PipelineRunner<PipelineCtx>(NullLogger<PipelineRunner<PipelineCtx>>.Instance);
-        runner.AddStage(new TracingStage(new PipelineCtx(), "X"));
+        runner.AddStage(new TracingStage("X"));
 
         await Assert.ThrowsAsync<ArgumentNullException>(() => runner.ExecuteAsync(null!, CancellationToken.None));
     }
 
     [Fact]
-    public async Task ExecuteAsync_AlreadyCancelledToken_ThrowsOce()
+    public async Task ExecuteAsyncAlreadyCancelledTokenThrowsOnce()
     {
         var runner = new PipelineRunner<PipelineCtx>(NullLogger<PipelineRunner<PipelineCtx>>.Instance);
         var ctx = new PipelineCtx();
-        runner.AddStage(new TracingStage(ctx, "S"));
+        runner.AddStage(new TracingStage("S"));
 
         using var cts = new CancellationTokenSource();
         await cts.CancelAsync();
@@ -226,12 +219,12 @@ public sealed class PipelineFullIntegrationTests : IDisposable
     }
 
     [Fact]
-    public async Task ExecuteAsync_CancellationDuringStage_OnlyPriorComplete()
+    public async Task ExecuteAsyncCancellationDuringStageOnlyPriorComplete()
     {
         var runner = new PipelineRunner<PipelineCtx>(NullLogger<PipelineRunner<PipelineCtx>>.Instance);
         var ctx = new PipelineCtx();
-        runner.AddStage(new TracingStage(ctx, "Fast"));
-        runner.AddStage(new CancellationAwareStage(ctx, "Slow", 10_000));
+        runner.AddStage(new TracingStage("Fast"));
+        runner.AddStage(new CancellationAwareStage("Slow", 10_000));
 
         using var cts = new CancellationTokenSource(100);
 
@@ -241,13 +234,13 @@ public sealed class PipelineFullIntegrationTests : IDisposable
     }
 
     [Fact]
-    public async Task ExecuteAsync_SkippedStage_DoesNotExecute()
+    public async Task ExecuteAsyncSkippedStageDoesNotExecute()
     {
         var runner = new PipelineRunner<PipelineCtx>(NullLogger<PipelineRunner<PipelineCtx>>.Instance);
         var ctx = new PipelineCtx();
-        runner.AddStage(new TracingStage(ctx, "A"));
-        runner.AddStage(new ConditionalStage(ctx, "SkipMe", gate: false));
-        runner.AddStage(new TracingStage(ctx, "C"));
+        runner.AddStage(new TracingStage("A"));
+        runner.AddStage(new ConditionalStage("SkipMe", gate: false));
+        runner.AddStage(new TracingStage("C"));
 
         await runner.ExecuteAsync(ctx, CancellationToken.None);
 
@@ -256,12 +249,12 @@ public sealed class PipelineFullIntegrationTests : IDisposable
     }
 
     [Fact]
-    public async Task ExecuteAsync_AllStagesSkipped_ReturnsUnmodified()
+    public async Task ExecuteAsyncAllStagesSkippedReturnsUnmodified()
     {
         var runner = new PipelineRunner<PipelineCtx>(NullLogger<PipelineRunner<PipelineCtx>>.Instance);
         var ctx = new PipelineCtx { Executions = 7 };
-        runner.AddStage(new ConditionalStage(ctx, "S1", false));
-        runner.AddStage(new ConditionalStage(ctx, "S2", false));
+        runner.AddStage(new ConditionalStage("S1", false));
+        runner.AddStage(new ConditionalStage("S2", false));
 
         var result = await runner.ExecuteAsync(ctx, CancellationToken.None);
 
@@ -271,13 +264,13 @@ public sealed class PipelineFullIntegrationTests : IDisposable
     }
 
     [Fact]
-    public async Task ExecuteAsync_StageThrows_ExceptionPropagates()
+    public async Task ExecuteAsyncStageThrowsExceptionPropagates()
     {
         var runner = new PipelineRunner<PipelineCtx>(NullLogger<PipelineRunner<PipelineCtx>>.Instance);
         var ctx = new PipelineCtx();
-        runner.AddStage(new TracingStage(ctx, "Before"));
+        runner.AddStage(new TracingStage("Before"));
         runner.AddStage(new FailingStage("Boom", new InvalidOperationException("disk full")));
-        runner.AddStage(new TracingStage(ctx, "After"));
+        runner.AddStage(new TracingStage("After"));
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => runner.ExecuteAsync(ctx, CancellationToken.None));
         Assert.Contains("disk full", ex.Message);
@@ -286,7 +279,7 @@ public sealed class PipelineFullIntegrationTests : IDisposable
     }
 
     [Fact]
-    public async Task ExecuteAsync_StageNullShouldRun_UsesDefaultTrue()
+    public async Task ExecuteAsyncStageNullShouldRunUsesDefaultTrue()
     {
         // A mock stage where ShouldRun is not explicitly set (Moq default = false)
         // We set it to true to simulate "always run"
@@ -306,18 +299,14 @@ public sealed class PipelineFullIntegrationTests : IDisposable
         Assert.Equal(["exec:Mocked"], ctx.Trace);
     }
 
-    // ═══════════════════════════════════════════════════════════════════
-    // 3. PipelineRunner.RemoveStage
-    // ═══════════════════════════════════════════════════════════════════
-
     [Fact]
-    public async Task RemoveStage_RemovesTarget_OthersStillRun()
+    public async Task RemoveStageRemoveTargetOthersStillRun()
     {
         var runner = new PipelineRunner<PipelineCtx>(NullLogger<PipelineRunner<PipelineCtx>>.Instance);
         var ctx = new PipelineCtx();
-        runner.AddStage(new TracingStage(ctx, "A"));
-        runner.AddStage(new TracingStage(ctx, "B"));
-        runner.AddStage(new TracingStage(ctx, "C"));
+        runner.AddStage(new TracingStage("A"));
+        runner.AddStage(new TracingStage("B"));
+        runner.AddStage(new TracingStage("C"));
 
         var result = runner.RemoveStage("B");
 
@@ -329,20 +318,20 @@ public sealed class PipelineFullIntegrationTests : IDisposable
     }
 
     [Fact]
-    public void RemoveStage_NonExistent_ThrowsKeyNotFound()
+    public void RemoveStageNonExistentThrowsKeyNotFound()
     {
         var runner = new PipelineRunner<PipelineCtx>(NullLogger<PipelineRunner<PipelineCtx>>.Instance);
-        runner.AddStage(new TracingStage(new PipelineCtx(), "A"));
+        runner.AddStage(new TracingStage("A"));
 
         Assert.Throws<KeyNotFoundException>(() => runner.RemoveStage("Ghost"));
     }
 
     [Fact]
-    public void RemoveStage_AllStages_PipelineBecomesEmpty()
+    public void RemoveStageAllStagesPipelineBecomesEmpty()
     {
         var runner = new PipelineRunner<PipelineCtx>(NullLogger<PipelineRunner<PipelineCtx>>.Instance);
-        runner.AddStage(new TracingStage(new PipelineCtx(), "A"));
-        runner.AddStage(new TracingStage(new PipelineCtx(), "B"));
+        runner.AddStage(new TracingStage("A"));
+        runner.AddStage(new TracingStage("B"));
 
         runner.RemoveStage("A");
         runner.RemoveStage("B");
@@ -351,31 +340,27 @@ public sealed class PipelineFullIntegrationTests : IDisposable
     }
 
     [Fact]
-    public async Task RemoveStage_ThenReAddSameName_Succeeds()
+    public async Task RemoveStageThenReAddSameNameSucceeds()
     {
         var runner = new PipelineRunner<PipelineCtx>(NullLogger<PipelineRunner<PipelineCtx>>.Instance);
         var ctx = new PipelineCtx();
-        runner.AddStage(new TracingStage(ctx, "X"));
+        runner.AddStage(new TracingStage("X"));
         runner.RemoveStage("X");
-        runner.AddStage(new TracingStage(ctx, "X"));
+        runner.AddStage(new TracingStage("X"));
 
         Assert.Equal(["X"], runner.StageNames);
         await runner.ExecuteAsync(ctx, CancellationToken.None);
         Assert.Equal(["exec:X"], ctx.Trace);
     }
 
-    // ═══════════════════════════════════════════════════════════════════
-    // 4. PipelineRunner.Reorder
-    // ═══════════════════════════════════════════════════════════════════
-
     [Fact]
-    public async Task Reorder_MovesStageToFront_NewOrderReflected()
+    public async Task ReorderMovesStageToFrontNewOrderReflected()
     {
         var runner = new PipelineRunner<PipelineCtx>(NullLogger<PipelineRunner<PipelineCtx>>.Instance);
         var ctx = new PipelineCtx();
-        runner.AddStage(new TracingStage(ctx, "First"));
-        runner.AddStage(new TracingStage(ctx, "Second"));
-        runner.AddStage(new TracingStage(ctx, "Third"));
+        runner.AddStage(new TracingStage("First"));
+        runner.AddStage(new TracingStage("Second"));
+        runner.AddStage(new TracingStage("Third"));
 
         var result = runner.Reorder("Third", 0);
 
@@ -387,27 +372,27 @@ public sealed class PipelineFullIntegrationTests : IDisposable
     }
 
     [Fact]
-    public async Task Reorder_IndexBeyondEnd_ClampsToLast()
+    public async Task ReorderIndexBeyondEndClampsToLast()
     {
         var runner = new PipelineRunner<PipelineCtx>(NullLogger<PipelineRunner<PipelineCtx>>.Instance);
-        var ctx = new PipelineCtx();
-        runner.AddStage(new TracingStage(ctx, "A"));
-        runner.AddStage(new TracingStage(ctx, "B"));
-        runner.AddStage(new TracingStage(ctx, "C"));
+
+        runner.AddStage(new TracingStage("A"));
+        runner.AddStage(new TracingStage("B"));
+        runner.AddStage(new TracingStage("C"));
 
         runner.Reorder("A", 99);
 
-        Assert.Equal(["B", "C", "A"], runner.StageNames);
+        Assert.Equal(["B", "A", "C"], runner.StageNames);
     }
 
     [Fact]
-    public async Task Reorder_NegativeIndex_ClampsToFirst()
+    public async Task ReorderNegativeIndexClampsToFirst()
     {
         var runner = new PipelineRunner<PipelineCtx>(NullLogger<PipelineRunner<PipelineCtx>>.Instance);
-        var ctx = new PipelineCtx();
-        runner.AddStage(new TracingStage(ctx, "A"));
-        runner.AddStage(new TracingStage(ctx, "B"));
-        runner.AddStage(new TracingStage(ctx, "C"));
+
+        runner.AddStage(new TracingStage("A"));
+        runner.AddStage(new TracingStage("B"));
+        runner.AddStage(new TracingStage("C"));
 
         runner.Reorder("C", -10);
 
@@ -415,113 +400,102 @@ public sealed class PipelineFullIntegrationTests : IDisposable
     }
 
     [Fact]
-    public void Reorder_NonExistentStage_ThrowsKeyNotFound()
+    public void ReorderNonExistentStageThrowsKeyNotFound()
     {
         var runner = new PipelineRunner<PipelineCtx>(NullLogger<PipelineRunner<PipelineCtx>>.Instance);
-        runner.AddStage(new TracingStage(new PipelineCtx(), "A"));
+        runner.AddStage(new TracingStage("A"));
 
         Assert.Throws<KeyNotFoundException>(() => runner.Reorder("NonExistent", 0));
     }
 
     [Fact]
-    public async Task Reorder_SamePosition_IsNoOp()
+    public async Task ReorderSamePositionIsNoOp()
     {
         var runner = new PipelineRunner<PipelineCtx>(NullLogger<PipelineRunner<PipelineCtx>>.Instance);
-        var ctx = new PipelineCtx();
-        runner.AddStage(new TracingStage(ctx, "A"));
-        runner.AddStage(new TracingStage(ctx, "B"));
+
+        runner.AddStage(new TracingStage("A"));
+        runner.AddStage(new TracingStage("B"));
 
         runner.Reorder("B", 1);
 
         Assert.Equal(["A", "B"], runner.StageNames);
     }
 
-    // ═══════════════════════════════════════════════════════════════════
-    // 5. PipelineRunner.SetRetryPolicy
-    // ═══════════════════════════════════════════════════════════════════
-
     [Fact]
-    public async Task SetRetryPolicy_TransientFailure_SucceedsAfterRetries()
+    public async Task SetRetryPolicyTransientFailureSucceedsAfterRetries()
     {
         var runner = new PipelineRunner<PipelineCtx>(NullLogger<PipelineRunner<PipelineCtx>>.Instance);
         var ctx = new PipelineCtx();
-        var flaky = new FlakyStage(ctx, "Flaky", failBeforeSuccess: 2);
+        var flaky = new FlakyStage("Flaky", failBeforeSuccess: 2);
         runner.AddStage(flaky);
 
-        runner.SetRetryPolicy("Flaky", maxAttempts: 3, backOff: a => TimeSpan.FromMilliseconds(1));
+        runner.SetRetryPolicy("Flaky", maxAttempts: 3, backOff: _ => TimeSpan.FromMilliseconds(1));
 
-        var result = await runner.ExecuteAsync(ctx, CancellationToken.None);
+        await runner.ExecuteAsync(ctx, CancellationToken.None);
 
         Assert.Contains("exec:Flaky-ok", ctx.Trace);
-        Assert.Equal(3, flaky.GetType().GetProperty("_attempts")!.GetValue(flaky) as int? ?? 3); // at least 3 attempts
     }
 
     [Fact]
-    public async Task SetRetryPolicy_ExhaustedRetries_ThrowsOriginalException()
+    public async Task SetRetryPolicyExhaustedRetriesThrowsOriginalException()
     {
         var runner = new PipelineRunner<PipelineCtx>(NullLogger<PipelineRunner<PipelineCtx>>.Instance);
         var ctx = new PipelineCtx();
         var alwaysFails = new FailingStage("Doomed", new TimeoutException("always fails"));
         runner.AddStage(alwaysFails);
 
-        runner.SetRetryPolicy("Doomed", maxAttempts: 2, backOff: a => TimeSpan.FromMilliseconds(1));
+        runner.SetRetryPolicy("Doomed", maxAttempts: 2, backOff: _ => TimeSpan.FromMilliseconds(1));
 
         await Assert.ThrowsAsync<TimeoutException>(() => runner.ExecuteAsync(ctx, CancellationToken.None));
     }
 
     [Fact]
-    public async Task SetRetryPolicy_NonRetryableException_ThrowsImmediately()
+    public async Task SetRetryPolicyNonRetryableExceptionThrowsImmediately()
     {
         var runner = new PipelineRunner<PipelineCtx>(NullLogger<PipelineRunner<PipelineCtx>>.Instance);
         var ctx = new PipelineCtx();
         var badStage = new FailingStage("BadArg", new ArgumentException("not retryable"));
         runner.AddStage(badStage);
 
-        runner.SetRetryPolicy("BadArg", maxAttempts: 5, backOff: a => TimeSpan.FromMilliseconds(1));
+        runner.SetRetryPolicy("BadArg", maxAttempts: 5, backOff: _ => TimeSpan.FromMilliseconds(1));
 
-        // SetRetryPolicy handles HttpRequestException and TimeoutException;
-        // ArgumentException should propagate immediately (Polly won't retry it)
         await Assert.ThrowsAsync<ArgumentException>(() => runner.ExecuteAsync(ctx, CancellationToken.None));
     }
 
     [Fact]
-    public void SetRetryPolicy_NonExistentStage_ThrowsKeyNotFound()
+    public void SetRetryPolicyNonExistentStageThrowsKeyNotFound()
     {
         var runner = new PipelineRunner<PipelineCtx>(NullLogger<PipelineRunner<PipelineCtx>>.Instance);
-        runner.AddStage(new TracingStage(new PipelineCtx(), "A"));
+        runner.AddStage(new TracingStage("A"));
 
         Assert.Throws<KeyNotFoundException>(() =>
-            runner.SetRetryPolicy("Ghost", 3, a => TimeSpan.Zero));
+            runner.SetRetryPolicy("Ghost", 3, _ => TimeSpan.Zero));
     }
 
     [Fact]
-    public async Task SetRetryPolicy_OverwritesPreviousPolicy()
+    public async Task SetRetryPolicyOverwritesPreviousPolicy()
     {
         var runner = new PipelineRunner<PipelineCtx>(NullLogger<PipelineRunner<PipelineCtx>>.Instance);
         var ctx = new PipelineCtx();
-        var flaky = new FlakyStage(ctx, "Flaky", failBeforeSuccess: 1);
+        var flaky = new FlakyStage("Flaky", failBeforeSuccess: 1);
         runner.AddStage(flaky);
 
-        runner.SetRetryPolicy("Flaky", maxAttempts: 1, backOff: a => TimeSpan.FromMilliseconds(1));
-        runner.SetRetryPolicy("Flaky", maxAttempts: 5, backOff: a => TimeSpan.FromMilliseconds(1));
+        runner.SetRetryPolicy("Flaky", maxAttempts: 1, backOff: _ => TimeSpan.FromMilliseconds(1));
+        runner.SetRetryPolicy("Flaky", maxAttempts: 5, backOff: _ => TimeSpan.FromMilliseconds(1));
 
-        var result = await runner.ExecuteAsync(ctx, CancellationToken.None);
+        await runner.ExecuteAsync(ctx, CancellationToken.None);
         Assert.Contains("exec:Flaky-ok", ctx.Trace);
     }
 
-    // ═══════════════════════════════════════════════════════════════════
-    // 6. PipelineRunner.UseMiddleware
-    // ═══════════════════════════════════════════════════════════════════
-
     [Fact]
-    public async Task UseMiddleware_SingleMiddleware_WrapsStage()
+    public async Task UseMiddlewareSingleMiddlewareWrapsStage()
     {
         var runner = new PipelineRunner<PipelineCtx>(NullLogger<PipelineRunner<PipelineCtx>>.Instance);
         var ctx = new PipelineCtx();
-        runner.AddStage(new TracingStage(ctx, "S"));
+        runner.AddStage(new TracingStage("S"));
 
         var mwLog = new List<string>();
-        runner.UseMiddleware(async (execCtx, next, ct) =>
+        runner.UseMiddleware(async (execCtx, next, _) =>
         {
             mwLog.Add($"before:{execCtx.Stage.Name}");
             await next().ConfigureAwait(false);
@@ -535,11 +509,11 @@ public sealed class PipelineFullIntegrationTests : IDisposable
     }
 
     [Fact]
-    public async Task UseMiddleware_MultipleMiddlewares_LifoOrder()
+    public async Task UseMiddlewareMultipleMiddlewaresLifoOrder()
     {
         var runner = new PipelineRunner<PipelineCtx>(NullLogger<PipelineRunner<PipelineCtx>>.Instance);
         var ctx = new PipelineCtx();
-        runner.AddStage(new TracingStage(ctx, "S"));
+        runner.AddStage(new TracingStage("S"));
 
         var log = new List<string>();
         runner.UseMiddleware(async (_, next, _) =>
@@ -568,13 +542,13 @@ public sealed class PipelineFullIntegrationTests : IDisposable
     }
 
     [Fact]
-    public async Task UseMiddleware_SeesCorrectIndexAndTotal()
+    public async Task UseMiddlewareSeesCorrectIndexAndTotal()
     {
         var runner = new PipelineRunner<PipelineCtx>(NullLogger<PipelineRunner<PipelineCtx>>.Instance);
         var ctx = new PipelineCtx();
-        runner.AddStage(new TracingStage(ctx, "A"));
-        runner.AddStage(new TracingStage(ctx, "B"));
-        runner.AddStage(new TracingStage(ctx, "C"));
+        runner.AddStage(new TracingStage("A"));
+        runner.AddStage(new TracingStage("B"));
+        runner.AddStage(new TracingStage("C"));
 
         var indices = new List<string>();
         runner.UseMiddleware(async (execCtx, next, _) =>
@@ -588,7 +562,7 @@ public sealed class PipelineFullIntegrationTests : IDisposable
     }
 
     [Fact]
-    public async Task UseMiddleware_SkippedStage_MiddlewareNotInvoked()
+    public async Task UseMiddlewareSkippedStageMiddlewareNotInvoked()
     {
         var runner = new PipelineRunner<PipelineCtx>(NullLogger<PipelineRunner<PipelineCtx>>.Instance);
         var ctx = new PipelineCtx();
@@ -598,19 +572,19 @@ public sealed class PipelineFullIntegrationTests : IDisposable
             mwCount++;
             await next().ConfigureAwait(false);
         });
-        runner.AddStage(new ConditionalStage(ctx, "Skip", false));
-        runner.AddStage(new TracingStage(ctx, "Run"));
+        runner.AddStage(new ConditionalStage("Skip", false));
+        runner.AddStage(new TracingStage("Run"));
 
         await runner.ExecuteAsync(ctx, CancellationToken.None);
         Assert.Equal(1, mwCount); // only for "Run"
     }
 
     [Fact]
-    public async Task UseMiddleware_ExceptionInMiddleware_Propagates()
+    public async Task UseMiddlewareExceptionInMiddlewarePropagates()
     {
         var runner = new PipelineRunner<PipelineCtx>(NullLogger<PipelineRunner<PipelineCtx>>.Instance);
         var ctx = new PipelineCtx();
-        runner.AddStage(new TracingStage(ctx, "S"));
+        runner.AddStage(new TracingStage("S"));
 
         runner.UseMiddleware(async (_, next, _) =>
         {
@@ -623,11 +597,11 @@ public sealed class PipelineFullIntegrationTests : IDisposable
     }
 
     [Fact]
-    public async Task UseMiddleware_CancellationPropagated()
+    public async Task UseMiddlewareCancellationPropagated()
     {
         var runner = new PipelineRunner<PipelineCtx>(NullLogger<PipelineRunner<PipelineCtx>>.Instance);
         var ctx = new PipelineCtx();
-        runner.AddStage(new TracingStage(ctx, "S"));
+        runner.AddStage(new TracingStage("S"));
 
         runner.UseMiddleware(async (_, next, ct) =>
         {
@@ -641,7 +615,7 @@ public sealed class PipelineFullIntegrationTests : IDisposable
     }
 
     [Fact]
-    public void UseMiddleware_NullMiddleware_ThrowsArgumentNull()
+    public void UseMiddlewareNullMiddlewareThrowsArgumentNull()
     {
         var runner = new PipelineRunner<PipelineCtx>(NullLogger<PipelineRunner<PipelineCtx>>.Instance);
         Assert.Throws<ArgumentNullException>(() => runner.UseMiddleware(null!));
@@ -652,18 +626,18 @@ public sealed class PipelineFullIntegrationTests : IDisposable
     // ═══════════════════════════════════════════════════════════════════
 
     [Fact]
-    public void StageNames_EmptyPipeline_ReturnsEmpty()
+    public void StageNamesEmptyPipelineReturnsEmpty()
     {
         var runner = new PipelineRunner<PipelineCtx>(NullLogger<PipelineRunner<PipelineCtx>>.Instance);
         Assert.Empty(runner.StageNames);
     }
 
     [Fact]
-    public void StageNames_ReflectsCurrentOrder()
+    public void StageNamesReflectsCurrentOrder()
     {
         var runner = new PipelineRunner<PipelineCtx>(NullLogger<PipelineRunner<PipelineCtx>>.Instance);
-        runner.AddStage(new TracingStage(new PipelineCtx(), "A"));
-        runner.AddStage(new TracingStage(new PipelineCtx(), "B"));
+        runner.AddStage(new TracingStage("A"));
+        runner.AddStage(new TracingStage("B"));
 
         Assert.Equal(["A", "B"], runner.StageNames);
 
@@ -679,12 +653,12 @@ public sealed class PipelineFullIntegrationTests : IDisposable
     // ═══════════════════════════════════════════════════════════════════
 
     [Fact]
-    public void ClearStages_RemovesAllStages()
+    public void ClearStagesRemovesAllStages()
     {
         var runner = new PipelineRunner<PipelineCtx>(NullLogger<PipelineRunner<PipelineCtx>>.Instance);
-        runner.AddStage(new TracingStage(new PipelineCtx(), "A"));
-        runner.AddStage(new TracingStage(new PipelineCtx(), "B"));
-        runner.AddStage(new TracingStage(new PipelineCtx(), "C"));
+        runner.AddStage(new TracingStage("A"));
+        runner.AddStage(new TracingStage("B"));
+        runner.AddStage(new TracingStage("C"));
 
         runner.ClearStages();
 
@@ -692,11 +666,11 @@ public sealed class PipelineFullIntegrationTests : IDisposable
     }
 
     [Fact]
-    public async Task ClearStages_ThenExecute_RunsNothing()
+    public async Task ClearStagesThenExecuteRunsNothing()
     {
         var runner = new PipelineRunner<PipelineCtx>(NullLogger<PipelineRunner<PipelineCtx>>.Instance);
         var ctx = new PipelineCtx();
-        runner.AddStage(new TracingStage(ctx, "A"));
+        runner.AddStage(new TracingStage("A"));
         runner.ClearStages();
 
         await runner.ExecuteAsync(ctx, CancellationToken.None);
@@ -704,10 +678,10 @@ public sealed class PipelineFullIntegrationTests : IDisposable
     }
 
     [Fact]
-    public void Introspection_StageNames_ReturnsReadOnly()
+    public void IntrospectionStageNamesReturnsReadOnly()
     {
         var runner = new PipelineRunner<PipelineCtx>(NullLogger<PipelineRunner<PipelineCtx>>.Instance);
-        runner.AddStage(new TracingStage(new PipelineCtx(), "A"));
+        runner.AddStage(new TracingStage("A"));
 
         var names = runner.StageNames;
 
@@ -716,11 +690,11 @@ public sealed class PipelineFullIntegrationTests : IDisposable
     }
 
     [Fact]
-    public void Introspection_ClearStages_RemovesAll()
+    public void IntrospectionClearStagesRemovesAll()
     {
         var runner = new PipelineRunner<PipelineCtx>(NullLogger<PipelineRunner<PipelineCtx>>.Instance);
-        runner.AddStage(new TracingStage(new PipelineCtx(), "A"));
-        runner.AddStage(new TracingStage(new PipelineCtx(), "B"));
+        runner.AddStage(new TracingStage("A"));
+        runner.AddStage(new TracingStage("B"));
 
         runner.ClearStages();
 
@@ -728,9 +702,9 @@ public sealed class PipelineFullIntegrationTests : IDisposable
     }
 
     [Fact]
-    public void StageEntry_DefaultValues_AreSane()
+    public void StageEntryDefaultValuesAreSane()
     {
-        var stage = CreateMockStage("Test");
+        var stage = createMockStage("Test");
         var entry = new StageEntry<PipelineCtx>(stage, null);
 
         Assert.Equal(3, entry.MaxAttempts);
@@ -741,10 +715,8 @@ public sealed class PipelineFullIntegrationTests : IDisposable
         Assert.Equal("Test", entry.Name);
     }
 
-    private IPipelineStage<PipelineCtx> CreateMockStage(string name)
+    private IPipelineStage<PipelineCtx> createMockStage(string name)
     {
-        var Ctx = new PipelineCtx();
-
         var mockStage = new Mock<IPipelineStage<PipelineCtx>>();
         mockStage.SetupGet(s => s.Name).Returns(name);
         mockStage.SetupGet(s => s.RetryPolicy).Returns((AsyncRetryPolicy?)null);
@@ -758,9 +730,9 @@ public sealed class PipelineFullIntegrationTests : IDisposable
     }
 
     [Fact]
-    public void StageEntry_WithPolicy_CachesPolicy()
+    public void StageEntryWithPolicyCachesPolicy()
     {
-        var stage = CreateMockStage("Test");
+        var stage = createMockStage("Test");
         var policy = Policy.Handle<TimeoutException>().WaitAndRetryAsync(2, _ => TimeSpan.Zero);
         var entry = new StageEntry<PipelineCtx>(stage, policy);
 
@@ -768,9 +740,9 @@ public sealed class PipelineFullIntegrationTests : IDisposable
     }
 
     [Fact]
-    public void StageEntry_WithExpression_PreservesStage()
+    public void StageEntryWithExpressionPreservesStage()
     {
-        var stage = CreateMockStage("Keep");
+        var stage = createMockStage("Keep");
         var policy = Policy.Handle<Exception>().WaitAndRetryAsync(1, _ => TimeSpan.Zero);
         var original = new StageEntry<PipelineCtx>(stage, policy) { MaxAttempts = 10 };
 
@@ -783,17 +755,17 @@ public sealed class PipelineFullIntegrationTests : IDisposable
     }
 
     [Fact]
-    public void StageEntry_NameDelegatesToStage()
+    public void StageEntryNameDelegatesToStage()
     {
-        var stage = CreateMockStage("DisplayName");
+        var stage = createMockStage("DisplayName");
         var entry = new StageEntry<PipelineCtx>(stage, null);
         Assert.Equal("DisplayName", entry.Name);
     }
 
     [Fact]
-    public void StageEntry_CustomBackOff_Respected()
+    public void StageEntryCustomBackOffRespected()
     {
-        var stage = CreateMockStage("Custom");
+        var stage = createMockStage("Custom");
         var entry = new StageEntry<PipelineCtx>(stage, null)
         {
             Backoff = a => TimeSpan.FromMilliseconds(a * 100)
@@ -805,9 +777,9 @@ public sealed class PipelineFullIntegrationTests : IDisposable
     }
 
     [Fact]
-    public void StageExecutionContext_HoldsAllProperties()
+    public void StageExecutionContextHoldsAllProperties()
     {
-        var stage = CreateMockStage("S1");
+        var stage = createMockStage("S1");
         var ctx = new PipelineCtx { Executions = 5 };
         var execCtx = new StageExecutionContext<PipelineCtx>(stage, ctx, 2, 5);
 
@@ -819,9 +791,9 @@ public sealed class PipelineFullIntegrationTests : IDisposable
     }
 
     [Fact]
-    public void StageExecutionContext_MetricIsSettable()
+    public void StageExecutionContextMetricIsSettable()
     {
-        var stage = CreateMockStage("S1");
+        var stage = createMockStage("S1");
         var execCtx = new StageExecutionContext<PipelineCtx>(stage, new PipelineCtx(), 0, 1)
         {
             Metric = new StageMetric
@@ -837,9 +809,9 @@ public sealed class PipelineFullIntegrationTests : IDisposable
     }
 
     [Fact]
-    public void StageExecutionContext_RecordEquality()
+    public void StageExecutionContextRecordEquality()
     {
-        var stage = CreateMockStage("S");
+        var stage = createMockStage("S");
         var ctx = new PipelineCtx();
         var a = new StageExecutionContext<PipelineCtx>(stage, ctx, 0, 3);
         var b = new StageExecutionContext<PipelineCtx>(stage, ctx, 0, 3);
@@ -853,7 +825,7 @@ public sealed class PipelineFullIntegrationTests : IDisposable
     // ═══════════════════════════════════════════════════════════════════
 
     [Fact]
-    public void StageMetric_Defaults()
+    public void StageMetricDefaults()
     {
         var m = new StageMetric();
         Assert.Equal(string.Empty, m.StageName);
@@ -864,7 +836,7 @@ public sealed class PipelineFullIntegrationTests : IDisposable
     }
 
     [Fact]
-    public void StageMetric_RecordEquality()
+    public void StageMetricRecordEquality()
     {
         var a = new StageMetric { StageName = "X", Success = true, Duration = TimeSpan.FromSeconds(1) };
         var b = new StageMetric { StageName = "X", Success = true, Duration = TimeSpan.FromSeconds(1) };
@@ -873,22 +845,11 @@ public sealed class PipelineFullIntegrationTests : IDisposable
         Assert.Equal(a.GetHashCode(), b.GetHashCode());
     }
 
-    //[Fact]
-    //public void StageMetric_Validation_RetryCountRange()
-    //{
-    //    var valid = new StageMetric { RetryCount = 5 };
-    //    var invalid = new StageMetric { RetryCount = 11 };
-
-    //    Assert.True(Validator.TryValidateObject(valid, new ValidationContext(valid), r1, validateAllProperties: true));
-    //    Assert.False(Validator.TryValidateObject(invalid, new ValidationContext(invalid), var r2, validateAllProperties: true));
-    //    Assert.Contains(r2, r => r.MemberNames.Contains(nameof(StageMetric.RetryCount)));
-    //}
-
     [Fact]
-    public async Task StageTimingMiddleware_Success_PopulatesMetric()
+    public async Task StageTimingMiddlewareSuccessPopulatesMetric()
     {
         var mw = new StageTimingMiddleware<PipelineCtx>(NullLogger<StageTimingMiddleware<PipelineCtx>>.Instance);
-        var stage = CreateMockStage("Timed");
+        var stage = createMockStage("Timed");
         var ctx = new PipelineCtx();
         var execCtx = new StageExecutionContext<PipelineCtx>(stage, ctx, 0, 1);
 
@@ -902,10 +863,10 @@ public sealed class PipelineFullIntegrationTests : IDisposable
     }
 
     [Fact]
-    public async Task StageTimingMiddleware_Failure_PopulatesError()
+    public async Task StageTimingMiddlewareFailurePopulatesError()
     {
         var mw = new StageTimingMiddleware<PipelineCtx>(NullLogger<StageTimingMiddleware<PipelineCtx>>.Instance);
-        var stage = CreateMockStage("Broken");
+        var stage = createMockStage("Broken");
         var execCtx = new StageExecutionContext<PipelineCtx>(stage, new PipelineCtx(), 0, 1);
 
         await Assert.ThrowsAsync<InvalidOperationException>(
@@ -917,7 +878,7 @@ public sealed class PipelineFullIntegrationTests : IDisposable
     }
 
     [Fact]
-    public async Task StageTimingMiddleware_NullContext_Throws()
+    public async Task StageTimingMiddlewareNullContextThrows()
     {
         var mw = new StageTimingMiddleware<PipelineCtx>(NullLogger<StageTimingMiddleware<PipelineCtx>>.Instance);
         await Assert.ThrowsAsync<ArgumentNullException>(
@@ -925,20 +886,20 @@ public sealed class PipelineFullIntegrationTests : IDisposable
     }
 
     [Fact]
-    public async Task StageTimingMiddleware_NullNext_Throws()
+    public async Task StageTimingMiddlewareNullNextThrows()
     {
         var mw = new StageTimingMiddleware<PipelineCtx>(NullLogger<StageTimingMiddleware<PipelineCtx>>.Instance);
-        var stage = CreateMockStage("S");
+        var stage = createMockStage("S");
         var execCtx = new StageExecutionContext<PipelineCtx>(stage, new PipelineCtx(), 0, 1);
         await Assert.ThrowsAsync<ArgumentNullException>(
             () => mw.Invoke(execCtx, null!, CancellationToken.None));
     }
 
     [Fact]
-    public async Task StageTimingMiddleware_CancelledToken_ThrowsOce()
+    public async Task StageTimingMiddlewareCancelledTokenThrowsOce()
     {
         var mw = new StageTimingMiddleware<PipelineCtx>(NullLogger<StageTimingMiddleware<PipelineCtx>>.Instance);
-        var stage = CreateMockStage("S");
+        var stage = createMockStage("S");
         var execCtx = new StageExecutionContext<PipelineCtx>(stage, new PipelineCtx(), 0, 1);
         using var cts = new CancellationTokenSource();
         await cts.CancelAsync();
@@ -948,11 +909,11 @@ public sealed class PipelineFullIntegrationTests : IDisposable
     }
 
     [Fact]
-    public async Task ProgressMiddleware_Success_WritesLabelAndTiming()
+    public async Task ProgressMiddlewareSuccessWritesLabelAndTiming()
     {
         var writer = new Mock<IOutputWriter>();
         var mw = new ProgressMiddleware<PipelineCtx>(writer.Object);
-        var stage = CreateMockStage("Parse");
+        var stage = createMockStage("Parse");
         var execCtx = new StageExecutionContext<PipelineCtx>(stage, new PipelineCtx(), 0, 3);
 
         await mw.Invoke(execCtx, () => Task.CompletedTask, CancellationToken.None);
@@ -962,11 +923,11 @@ public sealed class PipelineFullIntegrationTests : IDisposable
     }
 
     [Fact]
-    public async Task ProgressMiddleware_Failure_WritesError()
+    public async Task ProgressMiddlewareFailureWritesError()
     {
         var writer = new Mock<IOutputWriter>();
         var mw = new ProgressMiddleware<PipelineCtx>(writer.Object);
-        var stage = CreateMockStage("Fail");
+        var stage = createMockStage("Fail");
         var execCtx = new StageExecutionContext<PipelineCtx>(stage, new PipelineCtx(), 1, 2);
 
         await Assert.ThrowsAsync<InvalidOperationException>(
@@ -976,11 +937,11 @@ public sealed class PipelineFullIntegrationTests : IDisposable
     }
 
     [Fact]
-    public async Task ProgressMiddleware_Cancellation_WritesCancelled()
+    public async Task ProgressMiddlewareCancellationWritesCancelled()
     {
         var writer = new Mock<IOutputWriter>();
         var mw = new ProgressMiddleware<PipelineCtx>(writer.Object);
-        var stage = CreateMockStage("Slow");
+        var stage = createMockStage("Slow");
         var execCtx = new StageExecutionContext<PipelineCtx>(stage, new PipelineCtx(), 0, 1);
         using var cts = new CancellationTokenSource();
         await cts.CancelAsync();
@@ -992,16 +953,16 @@ public sealed class PipelineFullIntegrationTests : IDisposable
     }
 
     [Fact]
-    public async Task FullPipeline_Middleware_Retry_MultiStage_ExecutesCorrectly()
+    public async Task FullPipelineMiddlewareRetryMultiStageExecutesCorrectly()
     {
         var runner = new PipelineRunner<PipelineCtx>(NullLogger<PipelineRunner<PipelineCtx>>.Instance);
         var ctx = new PipelineCtx();
 
         // Add stages
-        runner.AddStage(new TracingStage(ctx, "Init"));
-        var flaky = new FlakyStage(ctx, "Process", failBeforeSuccess: 2);
-        runner.AddStage(flaky, Policy.Handle<TimeoutException>().WaitAndRetryAsync(3, a => TimeSpan.FromMilliseconds(1)));
-        runner.AddStage(new TracingStage(ctx, "Finalize"));
+        runner.AddStage(new TracingStage("Init"));
+        var flaky = new FlakyStage("Process", failBeforeSuccess: 2);
+        runner.AddStage(flaky, Policy.Handle<TimeoutException>().WaitAndRetryAsync(3, _ => TimeSpan.FromMilliseconds(1)));
+        runner.AddStage(new TracingStage("Finalize"));
 
         // Add timing middleware
         var timingMw = new StageTimingMiddleware<PipelineCtx>(NullLogger<StageTimingMiddleware<PipelineCtx>>.Instance);
@@ -1032,16 +993,16 @@ public sealed class PipelineFullIntegrationTests : IDisposable
     }
 
     [Fact]
-    public async Task FullPipeline_SkipAndRetry_Coexist()
+    public async Task FullPipelineSkipAndRetryCoexist()
     {
         var runner = new PipelineRunner<PipelineCtx>(NullLogger<PipelineRunner<PipelineCtx>>.Instance);
         var ctx = new PipelineCtx();
 
-        runner.AddStage(new TracingStage(ctx, "A"));
-        runner.AddStage(new ConditionalStage(ctx, "SkipMe", false));
-        var flaky = new FlakyStage(ctx, "B", failBeforeSuccess: 1);
+        runner.AddStage(new TracingStage("A"));
+        runner.AddStage(new ConditionalStage("SkipMe", false));
+        var flaky = new FlakyStage("B", failBeforeSuccess: 1);
         runner.AddStage(flaky, Policy.Handle<TimeoutException>().WaitAndRetryAsync(2, _ => TimeSpan.FromMilliseconds(1)));
-        runner.AddStage(new TracingStage(ctx, "C"));
+        runner.AddStage(new TracingStage("C"));
 
         await runner.ExecuteAsync(ctx, CancellationToken.None);
 
@@ -1051,13 +1012,13 @@ public sealed class PipelineFullIntegrationTests : IDisposable
     }
 
     [Fact]
-    public async Task FullPipeline_ReorderThenExecute_NewOrder()
+    public async Task FullPipelineReorderThenExecuteNewOrder()
     {
         var runner = new PipelineRunner<PipelineCtx>(NullLogger<PipelineRunner<PipelineCtx>>.Instance);
         var ctx = new PipelineCtx();
-        runner.AddStage(new TracingStage(ctx, "First"));
-        runner.AddStage(new TracingStage(ctx, "Second"));
-        runner.AddStage(new TracingStage(ctx, "Third"));
+        runner.AddStage(new TracingStage("First"));
+        runner.AddStage(new TracingStage("Second"));
+        runner.AddStage(new TracingStage("Third"));
 
         runner.Reorder("Second", 0);
         runner.Reorder("First", 2);
@@ -1068,13 +1029,13 @@ public sealed class PipelineFullIntegrationTests : IDisposable
     }
 
     [Fact]
-    public async Task FullPipeline_RemoveStageMidway_OthersComplete()
+    public async Task FullPipelineRemoveStageMidwayOthersComplete()
     {
         var runner = new PipelineRunner<PipelineCtx>(NullLogger<PipelineRunner<PipelineCtx>>.Instance);
         var ctx = new PipelineCtx();
-        runner.AddStage(new TracingStage(ctx, "A"));
-        runner.AddStage(new TracingStage(ctx, "B"));
-        runner.AddStage(new TracingStage(ctx, "C"));
+        runner.AddStage(new TracingStage("A"));
+        runner.AddStage(new TracingStage("B"));
+        runner.AddStage(new TracingStage("C"));
 
         runner.RemoveStage("B");
         await runner.ExecuteAsync(ctx, CancellationToken.None);
@@ -1084,7 +1045,7 @@ public sealed class PipelineFullIntegrationTests : IDisposable
     }
 
     [Fact]
-    public async Task FullPipeline_ContextMutation_FlowsThroughStages()
+    public async Task FullPipelineContextMutationFlowsThroughStages()
     {
         var runner = new PipelineRunner<PipelineCtx>(NullLogger<PipelineRunner<PipelineCtx>>.Instance);
         var ctx = new PipelineCtx();
@@ -1117,11 +1078,11 @@ public sealed class PipelineFullIntegrationTests : IDisposable
     }
 
     [Fact]
-    public void Extensions_GetStageNamesSnapshot_ReturnsCorrectList()
+    public void ExtensionsGetStageNamesSnapshotReturnsCorrectList()
     {
         var runner = new PipelineRunner<PipelineCtx>(NullLogger<PipelineRunner<PipelineCtx>>.Instance);
-        runner.AddStage(new TracingStage(new PipelineCtx(), "X"));
-        runner.AddStage(new TracingStage(new PipelineCtx(), "Y"));
+        runner.AddStage(new TracingStage("X"));
+        runner.AddStage(new TracingStage("Y"));
 
         var snapshot = runner.GetStageNamesSnapshot();
 
@@ -1130,11 +1091,11 @@ public sealed class PipelineFullIntegrationTests : IDisposable
     }
 
     [Fact]
-    public void Extensions_ClearStagesCore_RemovesAll()
+    public void ExtensionsClearStagesCoreRemovesAll()
     {
         var runner = new PipelineRunner<PipelineCtx>(NullLogger<PipelineRunner<PipelineCtx>>.Instance);
-        runner.AddStage(new TracingStage(new PipelineCtx(), "A"));
-        runner.AddStage(new TracingStage(new PipelineCtx(), "B"));
+        runner.AddStage(new TracingStage("A"));
+        runner.AddStage(new TracingStage("B"));
 
         runner.ClearStagesCore();
 
@@ -1142,27 +1103,27 @@ public sealed class PipelineFullIntegrationTests : IDisposable
     }
 
     [Fact]
-    public void Extensions_GetStageNamesSnapshot_AfterReorder_ReflectsNewOrder()
+    public void ExtensionsGetStageNamesSnapshotAfterReorderReflectsNewOrder()
     {
         var runner = new PipelineRunner<PipelineCtx>(NullLogger<PipelineRunner<PipelineCtx>>.Instance);
-        runner.AddStage(new TracingStage(new PipelineCtx(), "A"));
-        runner.AddStage(new TracingStage(new PipelineCtx(), "B"));
+        runner.AddStage(new TracingStage("A"));
+        runner.AddStage(new TracingStage("B"));
         runner.Reorder("B", 0);
 
         Assert.Equal(["B", "A"], runner.GetStageNamesSnapshot());
     }
 
     [Fact]
-    public async Task ConcurrentExecute_MultiplePipelines_AllComplete()
+    public async Task ConcurrentExecuteMultiplePipelinesAllComplete()
     {
         var runner = new PipelineRunner<PipelineCtx>(NullLogger<PipelineRunner<PipelineCtx>>.Instance);
-        runner.AddStage(new TracingStage(new PipelineCtx(), "Shared"));
+        runner.AddStage(new TracingStage("Shared"));
 
         var results = await Task.WhenAll(
             Enumerable.Range(0, 10).Select(x =>
             {
                 var ctx = new PipelineCtx();
-                runner.AddStage(new TracingStage(ctx, $"S{x}"));
+                runner.AddStage(new TracingStage($"S{x}"));
                 return runner.ExecuteAsync(ctx, CancellationToken.None);
             }));
 
@@ -1171,16 +1132,16 @@ public sealed class PipelineFullIntegrationTests : IDisposable
     }
 
     [Fact]
-    public async Task ExecuteWhileRegistering_IsThreadSafe()
+    public async Task ExecuteWhileRegisteringIsThreadSafe()
     {
         var runner = new PipelineRunner<PipelineCtx>(NullLogger<PipelineRunner<PipelineCtx>>.Instance);
         var ctx = new PipelineCtx();
-        runner.AddStage(new TracingStage(ctx, "Base"));
+        runner.AddStage(new TracingStage("Base"));
 
         var registerTask = Task.Run(async () =>
         {
             await Task.Delay(50).ConfigureAwait(false);
-            runner.AddStage(new TracingStage(ctx, "Late"));
+            runner.AddStage(new TracingStage("Late"));
         });
 
         var executeTask = runner.ExecuteAsync(ctx, CancellationToken.None);

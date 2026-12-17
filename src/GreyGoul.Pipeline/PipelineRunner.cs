@@ -1,4 +1,4 @@
-﻿namespace Pipeline;
+﻿namespace greyGhoul.pipeline;
 
 /// <summary>Orchestrates sequential execution of pipeline stages with retry and progress tracking.</summary>
 /// <param name="logger"></param>
@@ -8,7 +8,7 @@
 public sealed class PipelineRunner<TContext>(ILogger logger)
     : IPipeline<TContext>, IPipelineIntrospection<TContext> where TContext : class
 {
-    private readonly List<Func<StageExecutionContext<TContext>, Func<Task>, CancellationToken, Task>> _middlewares = [];
+    private readonly List<Func<StageExecutionContext<TContext>, Func<Task>, CancellationToken, Task>> _middleware = [];
 
     private readonly Lock _gate = new();
 
@@ -73,11 +73,11 @@ public sealed class PipelineRunner<TContext>(ILogger logger)
 
             if (!stage.ShouldRun(context))
             {
-                logger.LogInformation("Skipping stage [[{Index}]]: {Name}", i + 1, stage.Name);
+                logger.LogInformation("Skipping stage [{Index}]: {Name}", i + 1, stage.Name);
                 continue;
             }
 
-            logger.LogInformation("Starting stage [[{Index}/{Total}]]: {Name}", i + 1, snapshot.Count, stage.Name);
+            logger.LogInformation("Starting stage [{Index}/{Total}]: {Name}", i + 1, snapshot.Count, stage.Name);
 
             var execCtx = new StageExecutionContext<TContext>(stage, context, i, snapshot.Count);
 
@@ -96,7 +96,7 @@ public sealed class PipelineRunner<TContext>(ILogger logger)
                 }
             };
 
-            await ExecuteStageWithMiddlewareAsync(execCtx, core, ct).ConfigureAwait(false);
+            await executeStageWithMiddlewareAsync(execCtx, core, ct).ConfigureAwait(false);
         }
 
         totalSw.Stop();
@@ -170,7 +170,7 @@ public sealed class PipelineRunner<TContext>(ILogger logger)
     public IPipeline<TContext> UseMiddleware(Func<StageExecutionContext<TContext>, Func<Task>, CancellationToken, Task> middleware)
     {
         ArgumentNullException.ThrowIfNull(middleware);
-        lock (_gate) _middlewares.Add(middleware);
+        lock (_gate) _middleware.Add(middleware);
         return this;
     }
 
@@ -178,14 +178,14 @@ public sealed class PipelineRunner<TContext>(ILogger logger)
     /// <param name="ctx">The stage execution context to pass through each link.</param>
     /// <param name="pipeline">The core stage delegate (with optional retry wrapper).</param>
     /// <param name="ct">Token to abort the stage in-flight.</param>
-    /// <example><![CDATA[await runner.ExecuteStageWithMiddlewareAsync(ctx, core, ct);]]></example>
-    private async Task ExecuteStageWithMiddlewareAsync(
+    /// <example><![CDATA[await runner.executeStageWithMiddlewareAsync(ctx, core, ct);]]></example>
+    private async Task executeStageWithMiddlewareAsync(
         StageExecutionContext<TContext> ctx, Func<Task> pipeline, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
 
         List<Func<StageExecutionContext<TContext>, Func<Task>, CancellationToken, Task>> mws;
-        lock (_gate) mws = [.. _middlewares];
+        lock (_gate) mws = [.. _middleware];
 
         for (var i = mws.Count - 1; i >= 0; i--)
         {

@@ -10,12 +10,12 @@ public sealed class PipelineRunnerSetRetryPolicyTests
         public int Calls { get; set; }
     }
 
-    private sealed class FailingStage(Ctx ctx, Exception ex) : IPipelineStage<Ctx>
+    private sealed class FailingStage(Exception ex) : IPipelineStage<Ctx>
     {
         public string Name => "Fail";
         public AsyncRetryPolicy? RetryPolicy => null;
         public bool ShouldRun(Ctx _) => true;
-        public Task ExecuteAsync(Ctx context, CancellationToken _)
+        public Task ExecuteAsync(Ctx context, CancellationToken cancellationToken)
         {
             context.Calls++;
             throw ex;
@@ -40,7 +40,7 @@ public sealed class PipelineRunnerSetRetryPolicyTests
         stage.SetupGet(s => s.RetryPolicy).Returns((AsyncRetryPolicy?)null);
         runner.AddStage(stage.Object);
 
-        IPipeline<Ctx> result = runner.SetRetryPolicy("S", 2, a => TimeSpan.FromMilliseconds(1));
+        var result = runner.SetRetryPolicy("S", 2, a => TimeSpan.FromMilliseconds(1));
         Assert.Same(runner, result);
     }
 
@@ -49,7 +49,7 @@ public sealed class PipelineRunnerSetRetryPolicyTests
     {
         var runner = new PipelineRunner<Ctx>(NullLogger<PipelineRunner<Ctx>>.Instance);
         var ctx = new Ctx();
-        runner.AddStage(new FailingStage(ctx, new TimeoutException("t")));
+        runner.AddStage(new FailingStage(new TimeoutException("t")));
         runner.SetRetryPolicy("Fail", 1, a => TimeSpan.FromMilliseconds(1));
 
         await Assert.ThrowsAsync<TimeoutException>(() => runner.ExecuteAsync(ctx, CancellationToken.None));

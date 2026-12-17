@@ -1,4 +1,4 @@
-﻿namespace Pipeline;
+﻿namespace greyGhoul.pipeline;
 
 /// <summary>Defines a single executable stage within the embedding pipeline.</summary>
 /// <typeparam name="TContext">The context type carried through the stage.</typeparam>

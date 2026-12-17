@@ -1,4 +1,4 @@
-﻿namespace Pipeline.middleware;
+﻿namespace greyGhoul.pipeline.middleware;
 
 /// <summary>Catches stage failures, records metrics, and wraps errors in <see cref="PipelineStageException"/>.</summary>
 public sealed class ExceptionHandlingMiddleware<TContext>(ILogger logger, IOutputWriter writer)

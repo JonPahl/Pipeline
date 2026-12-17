@@ -4,7 +4,7 @@
     <File Path="README.md" />
   </Folder>
   <Folder Name="/src/">
-    <Project Path="src/pipeline/Pipeline.csproj" />
+    <Project Path="src/GreyGoul.Pipeline/GreyGhoul.Pipeline.csproj" DisplayName="greyGhoul.pipeline" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="Tests/pipeline.IntegrationTests/Pipeline.IntegrationTests.csproj" Id="942cc23a-056f-430b-a3c8-16b5cfbc6d01" />

@@ -1,4 +1,4 @@
-﻿namespace Pipeline.Extensions;
+﻿namespace greyGhoul.pipeline.extensions;
 
 /// <summary>Provides extension methods for in-place manipulation of <see cref="LinkedList{T}"/>.</summary>
 public static class LinkedListExtensions

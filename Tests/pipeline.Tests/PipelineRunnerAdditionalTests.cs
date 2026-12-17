@@ -1,6 +1,4 @@
-﻿using Pipeline.Extensions;
-
-namespace Pipeline.Tests;
+﻿namespace Pipeline.Tests;
 
 /// <summary>
 /// Additional unit tests for <see cref="PipelineRunner{TContext}"/> covering
@@ -12,18 +10,6 @@ public sealed class PipelineRunnerAdditionalTests
     public sealed record Ctx
     {
         public int N { get; set; }
-    }
-
-    private sealed class CountingStage(Ctx ctx) : IPipelineStage<Ctx>
-    {
-        public string Name => "Count";
-        public AsyncRetryPolicy? RetryPolicy => null;
-        public bool ShouldRun(Ctx cancellationToken) => true;
-        public Task ExecuteAsync(Ctx context, CancellationToken cancellationToken)
-        {
-            context.N++;
-            return Task.CompletedTask;
-        }
     }
 
     private static IPipelineStage<Ctx> stub(string name)
@@ -98,7 +84,7 @@ public sealed class PipelineRunnerAdditionalTests
         runner.AddStage(stub("B"));
         runner.AddStage(stub("C"));
         runner.Reorder("C", -5); // should clamp to index 0
-        Assert.Equal(["C", "A", "B"], runner.GetStageNamesSnapshot());
+        Assert.Equal(["C", "A", "B"], PipelineRunnerExtensions.GetStageNamesSnapshot(runner));
     }
 
     [Fact]

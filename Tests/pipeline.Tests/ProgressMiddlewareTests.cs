@@ -1,6 +1,4 @@
-﻿using Pipeline.Middleware;
-
-namespace Pipeline.Tests;
+﻿namespace Pipeline.Tests;
 
 public sealed class ProgressMiddlewareTests
 {
@@ -13,7 +11,6 @@ public sealed class ProgressMiddlewareTests
         stage.SetupGet(s => s.RetryPolicy).Returns((AsyncRetryPolicy?)null);
         return new StageExecutionContext<Ctx>(stage.Object, new Ctx(), idx, total);
     }
-
 
     [Fact]
     public async Task InvokeFailureWritesErrorAndReThrows()

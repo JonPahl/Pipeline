@@ -1,4 +1,4 @@
-﻿namespace Pipeline.Staging;
+﻿namespace greyGhoul.pipeline.staging;
 
 /// <summary>Holds a stage reference along with its retry configuration for pipeline execution.</summary>
 /// <example><![CDATA[StageEntry e = new(stage);]]></example>
