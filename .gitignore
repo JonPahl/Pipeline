@@ -61,3 +61,4 @@ nunit-*.xml
 /Response
 /.vs/Pipeline.slnx/v18/TestStore/0
 /fingerprints.json
+/.vs
